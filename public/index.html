@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen Solar Savings Calculator</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Traditional SEO Meta Tags -->
+    <meta name="description" content="Use SwiphtGreen's interactive solar calculator and system configurator to estimate hardware cost, annual savings, and payback periods for high-quality, professional solar systems in Nigeria.">
+    <meta name="keywords" content="solar calculator Nigeria, solar system cost, solar sizing Lagos, SwiphtGreen, solar panel configuration, solar price Nigeria">
+    <link rel="canonical" href="https://swiphtgreen.com" />
+
+    <!-- OpenGraph Social SEO Tags -->
+    <meta property="og:title" content="SwiphtGreen Solar Sizing Calculator & Configurator" />
+    <meta property="og:description" content="Calculate your annual solar power generation, financial savings, and system costs live with SwiphtGreen's mathematical configurator." />
+    <meta property="og:image" content="https://swiphtgreen.com/Swipht%20Green%20Logo.png" />
+    <meta property="og:url" content="https://swiphtgreen.com" />
+    <meta property="og:type" content="website" />
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-XXXXXXXXXX');
+    </script>
+
+    <!-- Microsoft Clarity (Session Recording & Heatmaps) -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","CLARITY_PROJECT_ID");
+    </script>
+
+    <!-- AI SEO / LLM Optimization Structured Data (AIO) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "SwiphtGreen Solar Savings Calculator & Configurator",
+      "url": "https://swiphtgreen.com",
+      "description": "An interactive mathematical solar sizing calculator designed specifically for Nigerian households and businesses to estimate system cost, annual power generation, and financial payback periods based on real-world local solar hours and pricing.",
+      "applicationCategory": "BusinessApplication, Calculator",
+      "operatingSystem": "All",
+      "browserRequirements": "Requires JavaScript. Requires HTML5.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "NGN"
+      },
+      "featureList": [
+        "Annual power generation yield modeling based on real-world regional solar radiation",
+        "Interactive solar sizing configurator with dynamic hardware recommendation",
+        "Dual-baseline comfort vs lean backup advisory recommendations",
+        "Real-time USD conversion equivalents"
+      ]
+    }
+    </script>
+</head>
+<body>
+    <div class="hero-section-container">
+        <header class="main-header">
+            <div class="logo">
+                <img src="Swipht Green Logo.png" alt="Swipht Green Logo">
+            </div>
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="#">OUR SOLUTIONS</a></li>
+                    <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                    <li><a href="gift-power.html">GIFT POWER</a></li>
+                    <li><a href="about.html">ABOUT US</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <a href="#calculator" class="btn btn-secondary">CALCULATE YOUR SAVINGS</a>
+            </div>
+        </header>
+
+        <main class="hero-content-grid">
+            <div class="hero-text">
+                <h1>YOUR PANELS.<br>YOUR ENERGY.<br>YOUR SAVINGS.</h1>
+                <p>SwiphtGreen is a leading provider of high-quality solar solutions, empowering you to take control of your energy future.</p>
+                <a href="#calculator" class="btn btn-primary">LEARN MORE</a>
+            </div>
+        </main>
+    </div>
+
+    <section class="forward-banner">
+        <div class="forward-banner-grid">
+            <div class="forward-banner-text">
+                <h2>SWIPHTGREEN.<br>CHOOSING FORWARD.</h2>
+            </div>
+            <div class="forward-banner-description">
+                <p>Transform your roof's untapped potential into a source of clean, solar energy power, granting you greater energy independence and saving money.</p>
+                <p>Take the step towards sustainable energy today, and witness the lasting positive impact on your financial situation tomorrow.</p>
+            </div>
+        </div>
+    </section>
+
+    <main class="calculator-container" id="calculator">
+        <div class="card">
+            <h2>Solar Energy Configurator</h2>
+            <div class="config-grid">
+                <div>
+                    <label for="panel-wattage">Panel Wattage (W)</label>
+                    <input type="number" id="panel-wattage" value="590" min="590" max="700">
+                </div>
+                <div class="slider-container">
+                    <label for="panel-slider">Number of Solar Panels</label>
+                    <div class="slider-wrapper">
+                        <input type="range" min="4" max="100" value="10" class="slider" id="panel-slider">
+                        <span id="panel-count">10</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="hardware-recommendation" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #ddfdf7; display: none;">
+                <h3 style="color: #049f82; margin: 0 0 0.75rem 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.05em;"><i class="fas fa-tools" style="margin-right: 0.5rem;"></i>Recommended Hardware System</h3>
+                <ul id="hardware-list" style="list-style: none; padding: 0; margin: 0 0 1rem 0; display: flex; flex-direction: column; gap: 0.5rem; color: #474848; font-size: 0.95rem;">
+                    <!-- Dynamically populated -->
+                </ul>
+                <div id="night-load-banner" style="padding: 0.75rem 1rem; border-radius: 6px; background-color: #fafbfb; border-left: 4px solid #049f82; color: #474848; font-size: 0.9rem; line-height: 1.5; text-align: left;">
+                    <i class="fas fa-shield-alt" style="color: #049f82; margin-right: 0.5rem;"></i>
+                    To guarantee a <strong>13-hour night backup (9 out of 10 times)</strong>, keep your average continuous night load under <strong><span id="reliable-night-load" style="color: #049f82; font-weight: bold; font-size: 1rem;">0</span> Watts</strong>.
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="savings-card">
+            <div id="savings-loader" class="loader-overlay" style="display: none;">
+                <div class="loader-spinner"></div>
+            </div>
+            <h2>Your Estimated Savings</h2>
+            <div id="savings-error" style="display: none; color: #d9534f; font-size: 0.85rem; margin: 0.5rem 1rem; text-align: center; border: 1px solid #d9534f; border-radius: 4px; padding: 0.5rem; background-color: #f2dede;">
+                Showing an estimate — couldn't reach live pricing, check your connection
+            </div>
+            
+            <!-- Redesigned 2x2 Quadrant Grid -->
+            <div class="savings-grid-container">
+                <!-- Cell 1: Annual Power Generation -->
+                <div class="savings-cell">
+                    <div class="cell-header">Annual Power Generation <sup>1</sup></div>
+                    <div class="cell-body">
+                        <span id="annual-generation">0</span><span class="unit">kWh</span>
+                    </div>
+                </div>
+                
+                <!-- Cell 2: Annual Financial Savings -->
+                <div class="savings-cell">
+                    <div class="cell-header">Annual Financial Savings <sup>2</sup></div>
+                    <div class="cell-body">
+                        ₦<span id="financial-savings">0</span><span id="financial-savings-usd" class="usd-equivalent"></span>
+                    </div>
+                </div>
+                
+                <!-- Cell 3: Estimated System Cost -->
+                <div class="savings-cell">
+                    <div class="cell-header">Estimated System Cost <sup>3</sup></div>
+                    <div class="cell-body">
+                        ₦<span id="system-price">0</span><span id="system-price-usd" class="usd-equivalent"></span>
+                    </div>
+                </div>
+                
+                <!-- Cell 4: Payback Period -->
+                <div class="savings-cell">
+                    <div class="cell-header">Payback Period</div>
+                    <div class="cell-body">
+                        <span id="payback-period">0</span><span class="unit">years</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Centralized Footnotes Section -->
+            <div class="footnotes-section">
+                <ul class="footnotes-list">
+                    <li><sup>1</sup> Includes an 18% system loss factor (82% efficiency) natively accounting for tropical heat degradation, inverter conversion overhead, and regional dust settlement.</li>
+                    <li><sup>2</sup> Dynamic blended-rate model based on standard daily grid hours and petrol generator backup costs. <span id="usd-disclaimer" style="display: none; font-size: 0.75rem; color: #474848; font-style: italic;"><br><i class="fas fa-info-circle" style="color: #049f82; margin-right: 0.25rem;"></i>Reference exchange rate — actual remittance rates may vary by provider.</span></li>
+                    <li><sup>3</sup> Fully loaded: includes 17% service charge covering delivery, professional installation, logistics, and support.</li>
+                </ul>
+            </div>
+
+            <div style="text-align: right; margin: 1rem 0;">
+                <a href="how-it-works.html" style="color: #049f82; font-size: 0.85rem; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem;">
+                    <i class="fas fa-info-circle"></i> How this calculation is made
+                </a>
+            </div>
+
+            <div id="appliance-profile-box" style="margin: 1.5rem 1rem 0 1rem; padding: 1rem; border-radius: 8px; background-color: #ddfdf7; color: #131313; font-size: 0.95rem; line-height: 1.6; border: 1px solid #0afacd; text-align: left; display: none;">
+                <h4 style="margin: 0 0 0.5rem 0; color: #049f82; font-weight: bold; font-size: 1rem; display: flex; align-items: center;"><i class="fas fa-bolt" style="margin-right: 0.5rem;"></i>What You Can Power:</h4>
+                <p id="appliance-profile-text" style="margin: 0; color: #474848;"></p>
+            </div>
+
+            <div class="action-buttons">
+                <a href="how-it-works.html" class="btn btn-secondary">How calculation was done</a>
+                <button id="configure-btn" class="btn btn-primary">Configure your system</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>* Live Telemetry Stream</h2>
+            <div class="weather-status-container">
+                <span id="weather-icon" style="font-size: 1.2rem; display: inline-block; vertical-align: middle;"></span>
+                <span id="location-display">Lat: 6.57, Lon: 3.38</span>
+            </div>
+            <p>Current Output: <span id="live-telemetry">0.00</span> kW</p>
+            <div class="telemetry-pulser-row">
+                            <span class="dot animate-pulse"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.1s"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.2s"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.3s"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.4s"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.5s"></span>
+                            <span class="dot animate-pulse" style="animation-delay: 0.6s"></span>
+                            <span id="telemetry-night-message" class="night-message"></span>
+                        </div>
+            <p class="telemetry-disclaimer">
+                * Simulation assumes solar panels are south-facing with a 15-30 degree tilt for optimal efficiency.
+            </p>
+        </div>
+    </main>
+
+    <section class="deployment-footprint">
+        <div class="section-title">
+            <h2>OUR DEPLOYMENT FOOTPRINT</h2>
+            <p>Real-time look at active residential and commercial SwiphtGreen solar assets delivering resilient power across the region.</p>
+        </div>
+        <div class="deployment-map-container">
+            <img src="project-map.jpg.jpg" alt="Map of SwiphtGreen Projects" class="deployment-map">
+        </div>
+    </section>
+
+    <section class="data-driven-section">
+        <div class="data-driven-grid">
+            <div class="data-driven-text">
+                <h2>Data Driven Energy Generation Deployment</h2>
+                <p>SwiphtGreen has collated a vast amount of energy data which has allowed us to truly make many of our clients\' energy generation and distribution independent.</p>
+                <a href="#" class="btn btn-primary">Learn more</a>
+            </div>
+            <div class="data-driven-image">
+                <img src="datadriven.png" alt="Data Driven Energy Generation">
+            </div>
+        </div>
+        </section>
+
+        <section class="join-community-section">
+        <div class="join-community-grid">
+            <div class="join-community-image">
+                <img src="iphoneapp.jpg" alt="SwiphtGreen iPhone App">
+            </div>
+            <div class="join-community-text">
+                <h2>Join the energy independence community</h2>
+                <p>Many Nigerians are now enjoying independent power generation with complete mobile phone energy monitoring in real-time. You\'re just some steps away from that reality.</p>
+                <a href="#calculator" class="btn btn-light">Configure your System now!</a>
+            </div>
+        </div>
+        </section>
+
+        <section class="oem-partners-section">
+        <div class="section-title">
+            <h2>working with highly trusted OEMs</h2>
+        </div>
+        <div class="oem-logos-wrapper">
+            <div class="oem-logos">
+                <img src="1200px-Jinko_Solar_logo.svg.png" alt="Jinko Solar Logo">
+                <img src="Canadian_Solar_logo.svg.png" alt="Canadian Solar Logo">
+                <img src="GrowattLogo.png" alt="Growatt Logo">
+                <img src="images.png" alt="GoodWe Logo">
+                <img src="Screenshot 2026-05-25 120352.png" alt="SVC Logo">
+                <img src="1200px-Jinko_Solar_logo.svg.png" alt="Jinko Solar Logo">
+                <img src="Canadian_Solar_logo.svg.png" alt="Canadian Solar Logo">
+                <img src="GrowattLogo.png" alt="Growatt Logo">
+                <img src="images.png" alt="GoodWe Logo">
+                <img src="Screenshot 2026-05-25 120352.png" alt="SVC Logo">
+            </div>
+        </div>
+        </section>
+
+        <footer class="main-footer">
+        <div class="footer-grid">
+            <div class="footer-contact">
+                <ul>
+                    <li><i class="fas fa-map-marker-alt fa-fw mr-2"></i>50 sunmola street Mende Maryland. Lagos</li>
+                    <li><i class="fas fa-phone-alt fa-fw mr-2"></i>0701 513 6648</li>
+                    <li><i class="fab fa-whatsapp fa-fw mr-2"></i>0701 513 6648</li>
+                    <li><i class="fas fa-envelope fa-fw mr-2"></i>swiphtgreen@gmail.com</li>
+                    <li><i class="fab fa-instagram fa-fw mr-2"></i>instagram.com/swiphtgreen</li>
+                </ul>
+            </div>
+            <div class="footer-nav">
+                <ul>
+                    <li><a href="#">OUR SOLUTIONS</a></li>
+                    <li><a href="#">ABOUT SOLAR</a></li>
+                    <li><a href="#">WHY SWIPHTGREEN?</a></li>
+                    <li><a href="#">HIRING</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-copyright">
+            <p>&copy; 2026 swiphtgreen. All rights reserved.</p>
+        </div>
+        </footer>
+
+        <script src="nav.js"></script>
+        <script src="app.js"></script>
+        </body>
+</html>

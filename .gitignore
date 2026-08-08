@@ -1,0 +1,28 @@
+# Dependency directories
+node_modules/
+
+# Local databases and caches
+mockStore.json
+.gemini/
+.geminiignore
+
+# Secrets and environment variables
+.env
+config/gcs-key.json
+config/
+
+# PDF Receipt and Invoice Test Outputs
+tests/test-receipt.pdf
+tests/test-invoice.pdf
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+*.log
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini

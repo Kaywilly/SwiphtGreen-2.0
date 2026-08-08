@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gift Power — SwiphtGreen Solar</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #049f82;
+            --primary-light: #ddfdf7;
+            --text-dark: #131313;
+            --text-muted: #474848;
+            --bg-canvas: #fafbfb;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Nav hover states */
+        .main-nav a {
+            color: #fafbfb !important;
+            transition: color 0.3s ease;
+        }
+
+        .main-nav a:hover, .main-nav .active-nav {
+            color: #0afacd !important;
+        }
+
+        /* Container & Spacing alignment */
+        .section-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 4rem 2rem;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .section-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.2rem;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 1rem;
+            text-align: center;
+            text-transform: capitalize;
+        }
+
+        .section-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 3rem auto;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        /* Not Asking for Donations Section styles */
+        .no-donations-box {
+            background-color: var(--primary-light);
+            border-left: 6px solid var(--primary);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.05);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .no-donations-box p {
+            margin: 0;
+            font-size: 1.15rem;
+            line-height: 1.7;
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+
+        /* Feature Grid Styles */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-start;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .feature-icon-wrapper {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .feature-info h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            color: var(--text-dark);
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-info p {
+            margin: 0;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Tag/Pill List styles */
+        .reach-container {
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+            text-align: center;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.75rem;
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        .tag-pill {
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-color);
+            color: var(--text-dark);
+            padding: 0.6rem 1.2rem;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .tag-pill i {
+            color: var(--primary);
+        }
+
+        .tag-pill:hover {
+            background-color: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: scale(1.03);
+        }
+
+        /* Centered Form Card styles */
+        .form-card {
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+
+        .form-input {
+            font-family: inherit;
+            box-sizing: border-box; /* Global enforcement against overflow */
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(4, 159, 130, 0.15);
+            background-color: #ffffff;
+        }
+
+        /* Toggle Button Group style */
+        .toggle-group {
+            display: flex;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: var(--bg-canvas);
+            padding: 3px;
+        }
+
+        .toggle-option {
+            flex: 1;
+            text-align: center;
+            padding: 0.7rem;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .toggle-option.active {
+            background-color: var(--primary);
+            color: #ffffff;
+        }
+
+        /* Smooth slide and opacity animation for Organization Name field */
+        .collapsible-field {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease, margin-bottom 0.4s ease;
+            margin-bottom: 0;
+        }
+
+        .collapsible-field.show {
+            max-height: 100px;
+            opacity: 1;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Side-by-side Button Container */
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 480px) {
+            .button-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .button-row .btn {
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 0;
+        }
+
+        /* Success screen styling */
+        .success-state {
+            text-align: center;
+            padding: 3rem 1.5rem;
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            animation: scaleIn 0.5s ease-out;
+        }
+
+        @keyframes scaleIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        .success-state h3 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            color: var(--text-dark);
+            margin-top: 0;
+            margin-bottom: 1rem;
+        }
+
+        .success-state p {
+            font-size: 1rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        /* Modal Overlay & Content styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            border-radius: 16px;
+            padding: 2.5rem;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .slot-btn {
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .slot-btn:hover {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .slot-btn.selected {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        /* OEM Section spacing */
+        .oem-partners-section {
+            padding: 4rem 2rem;
+            background-color: #ffffff;
+            border-top: 1px solid var(--border-color);
+        }
+    </style>
+    <!-- Traditional & OpenGraph SEO (Step 4) -->
+    <meta name="description" content="Subsidize or sponsor clean solar arrays for schools, community clinics, faith centers, or homes facing severe power poverty in Nigeria with SwiphtGreen's Gift Power project.">
+    <meta name="keywords" content="Gift Power, solar charity, sponsor solar Nigeria, community solar projects, clean energy donation, SwiphtGreen">
+    <link rel="canonical" href="https://swiphtgreen.com/gift-power.html" />
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-XXXXXXXXXX');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","CLARITY_PROJECT_ID");
+    </script>
+</head>
+<body>
+    <!-- HERO CONTAINER -->
+    <div class="hero-section-container" style="min-height: 80vh;">
+        <header class="main-header">
+            <div class="logo">
+                <a href="index.html"><img src="Swipht Green Logo.png" alt="Swipht Green Logo"></a>
+            </div>
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="index.html">HOME</a></li>
+                    <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                    <li><a href="gift-power.html" class="active-nav">GIFT POWER</a></li>
+                    <li><a href="about.html">ABOUT US</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <a href="configure.html" class="btn btn-secondary">CONFIGURE YOUR SYSTEM</a>
+            </div>
+        </header>
+
+        <main class="hero-content-grid" style="position: relative; z-index: 1; padding: 2rem; display: flex; align-items: center; justify-content: center; text-align: center; max-width: 800px; margin: 0 auto; min-height: 50vh;">
+            <div class="hero-text" style="text-align: center; max-width: 100%;">
+                <h1 style="font-size: 3.5rem; margin-bottom: 1rem; color: #fff;">GIFT POWER</h1>
+                <p style="font-size: 1.5rem; font-weight: 600; color: #0afacd; margin-bottom: 1.5rem; text-shadow: 1px 1px 3px rgba(0,0,0,0.5);">
+                    The team charity-minded people call when they've decided to light someone's world.
+                </p>
+                <p style="font-size: 1.1rem; line-height: 1.6; color: #fafbfb; max-width: 700px; margin: 0 auto;">
+                    With energy poverty worsening across Nigeria, stable electricity has become the ultimate equalizer. SwiphtGreen stands as the trusted engineering partner for sponsors, organizations, and forward-thinking individuals who have already made the decision to step up and make a lasting difference.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <!-- NOT ASKING FOR DONATIONS SECTION -->
+    <section style="background-color: #ffffff; border-bottom: 1px solid var(--border-color);">
+        <div class="section-container">
+            <div class="no-donations-box">
+                <p class="text-center">
+                    <i class="fas fa-hand-holding-heart" style="color: var(--primary); font-size: 1.5rem; margin-right: 0.5rem; vertical-align: middle;"></i>
+                    <strong>We are not asking for donations.</strong> SwiphtGreen is an engineering company, not a charity fund. We do not solicit or accept general public donations. Instead, we offer our specialized engineering expertise, high-quality hardware sourcing, and end-to-end setups at highly subsidized sponsor rates directly to organizations and individuals who have already chosen to sponsor a project.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- WHAT WE BRING SECTION -->
+    <section>
+        <div class="section-container">
+            <h2 class="section-title">What We Bring</h2>
+            <p class="section-subtitle">We back your goodwill with precision engineering, reliable solar hardware, and seamless execution.</p>
+            
+            <div class="feature-grid">
+                <!-- Card 1 -->
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-drafting-compass"></i>
+                    </div>
+                    <div class="feature-info">
+                        <h3>Site Assessment & System Design</h3>
+                        <p>Our engineers perform rigorous site assessments and design customized solar setups to perfectly fit the needs of your target beneficiaries, ensuring optimal power yield.</p>
+                    </div>
+                </div>
+                <!-- Card 2 -->
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-truck-moving"></i>
+                    </div>
+                    <div class="feature-info">
+                        <h3>Delivery, Your Way</h3>
+                        <p>Whether you want our team to handle secure shipping and logistics to remote locations, or you prefer to pick up and distribute the hardware yourself, we fit your layout.</p>
+                    </div>
+                </div>
+                <!-- Card 3 -->
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="feature-info">
+                        <h3>Engineering You Can Trust</h3>
+                        <p>We source top-tier, long-lasting hardware from premium partners like Jinko Solar and Growatt, backed by warranties of up to 5 years for rock-solid stability.</p>
+                    </div>
+                </div>
+                <!-- Card 4 -->
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div class="feature-info">
+                        <h3>Sponsor Pricing</h3>
+                        <p>All projects registered under Gift Power bypass standard retail markups, granting sponsors the best wholesale pricing and discounted installation fees.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WHERE GIFT POWER HAS REACHED SECTION -->
+    <section style="background-color: #ffffff; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);">
+        <div class="section-container">
+            <h2 class="section-title">Where Gift Power Can Reach</h2>
+            <p class="section-subtitle">We design and deliver robust solar arrays across critical hubs, centers, and household structures facing deep energy shortages.</p>
+            
+            <div class="reach-container">
+                <div class="tag-list">
+                    <div class="tag-pill"><i class="fas fa-laptop-house"></i> Village computer & study centers</div>
+                    <div class="tag-pill"><i class="fas fa-clinic-medical"></i> Community clinics & health posts</div>
+                    <div class="tag-pill"><i class="fas fa-tint"></i> Water pumping systems</div>
+                    <div class="tag-pill"><i class="fas fa-lightbulb"></i> Security lighting & equipment</div>
+                    <div class="tag-pill"><i class="fas fa-home"></i> Homes facing severe power poverty</div>
+                    <div class="tag-pill"><i class="fas fa-school"></i> Schools, faith centers & community institutions</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TELL US ABOUT YOUR PROJECT SECTION -->
+    <section id="gift-power-section">
+        <div class="section-container">
+            <h2 class="section-title">Tell Us About Your Project</h2>
+            <p class="section-subtitle">Let us know who you'd like to power, where they are, and our engineering team will help you make it happen.</p>
+            
+            <div class="form-card">
+                <!-- FORM -->
+                <form id="gift-power-form" style="display: block;">
+                    <div class="form-group">
+                        <label for="sponsor-name">Full Name / Sponsor Name</label>
+                        <input type="text" id="sponsor-name" class="form-input" placeholder="e.g. Dr. Olakunle Williams" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Sponsor Type</label>
+                        <div class="toggle-group" id="sponsor-type">
+                            <div class="toggle-option active" id="opt-individual" data-value="Individual">Individual</div>
+                            <div class="toggle-option" id="opt-organization" data-value="Organization">Organization</div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden by default collapsible Org Name block -->
+                    <div class="collapsible-field" id="org-name-wrapper">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="org-name">Organization Name</label>
+                            <input type="text" id="org-name" class="form-input" placeholder="e.g. Williams Educational Trust">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="project-location">Project Location</label>
+                        <input type="text" id="project-location" class="form-input" placeholder="e.g. Alimosho LGA, Lagos State" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email-address">Email Address</label>
+                        <input type="email" id="email-address" class="form-input" placeholder="e.g. sponsor@example.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="project-summary">Project Summary</label>
+                        <textarea id="project-summary" class="form-input" rows="4" style="height: auto; resize: vertical;" placeholder="Tell us who you'd like to power, what for, and roughly how many people it will reach" required></textarea>
+                    </div>
+
+                    <div class="button-row" style="grid-template-columns: 1fr;">
+                        <button type="submit" class="btn btn-primary" id="btn-submit-gift" style="width: 100%;"><i class="fas fa-calendar-alt" style="margin-right: 0.5rem;"></i> Select Slot & Submit Details</button>
+                    </div>
+                </form>
+
+                <!-- SUCCESS STATE (HIDDEN BY DEFAULT) -->
+                <div class="success-state" id="gift-power-success" style="display: none;">
+                    <div class="success-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h3>Details Received!</h3>
+                    <p>Thank you — your Gift Power project details have been received. Our team is reviewing your submission and will be in touch shortly.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CALENDAR PICKER MODAL (HIDDEN BY DEFAULT) -->
+    <div class="modal-overlay" id="booking-modal" style="display: none;">
+        <div class="modal-content">
+            <h2 style="font-family: 'Fredoka', sans-serif; font-size: 1.4rem; color: var(--text-dark); margin-top: 0; margin-bottom: 0.5rem;"><i class="fas fa-calendar-alt" style="color: var(--primary);"></i> Book Virtual Consultation</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.5;">
+                Select your preferred date and time slot to discuss your philanthropic project with our solar designers.
+            </p>
+
+            <div id="booking-alert" style="display: none; background-color: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 0.75rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1rem; align-items: center; gap: 0.5rem;"></div>
+
+            <div id="booking-form-view">
+                <div class="form-group">
+                    <label for="booking-date">Select Appointment Date</label>
+                    <input type="date" id="booking-date" class="form-input">
+                    <small style="color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem; display: block;">Consultations available Monday to Saturday, 9:00 AM - 9:00 PM WAT.</small>
+                </div>
+
+                <div class="form-group" id="slots-container-wrapper" style="display: none; margin-top: 1rem;">
+                    <label style="font-weight: 600; font-size: 0.85rem; color: var(--text-dark); margin-bottom: 0.5rem;">Select Open Time Slot (WAT / Nigeria Time)</label>
+                    <div class="slots-grid" id="available-slots-grid">
+                        <!-- Slots loaded dynamically -->
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                    <button class="btn btn-secondary" id="btn-cancel-booking" style="width: auto; padding: 0.6rem 1.2rem; height: auto;">Cancel</button>
+                    <button class="btn btn-primary" id="btn-confirm-booking" disabled style="width: auto; padding: 0.6rem 1.2rem; height: auto;">Confirm Slot</button>
+                </div>
+            </div>
+
+            <!-- SUCCESS SLOTS BOOKING -->
+            <div id="booking-success-view" style="display: none; text-align: center; padding: 1rem 0;">
+                <div class="success-icon" style="font-size: 3rem; margin-bottom: 1rem;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3 style="font-family: 'Fredoka', sans-serif; font-size: 1.4rem; color: var(--text-dark); margin-bottom: 0.5rem;">Meeting Scheduled!</h3>
+                <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+                    Your meeting request has been submitted. A calendar invite will be sent to your email address as soon as our team confirms your slot.
+                </p>
+                <button class="btn btn-primary" id="btn-close-booking-success" style="margin-top: 1.5rem; padding: 0.6rem 1.5rem; width: auto; height: auto;">Great, Done!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OEM PARTNERS SECTION -->
+    <section class="oem-partners-section">
+        <div class="section-container" style="padding: 0; text-align: center;">
+            <h2 style="font-family: 'Fredoka', sans-serif; font-size: 1.5rem; color: var(--text-dark); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 1px;">working with highly trusted OEMs</h2>
+            <div class="oem-logos-wrapper">
+                <div class="oem-logos">
+                    <img src="1200px-Jinko_Solar_logo.svg.png" alt="Jinko Solar Logo">
+                    <img src="Canadian_Solar_logo.svg.png" alt="Canadian Solar Logo">
+                    <img src="GrowattLogo.png" alt="Growatt Logo">
+                    <img src="images.png" alt="GoodWe Logo">
+                    <img src="Screenshot 2026-05-25 120352.png" alt="SVC Logo">
+                    <img src="1200px-Jinko_Solar_logo.svg.png" alt="Jinko Solar Logo">
+                    <img src="Canadian_Solar_logo.svg.png" alt="Canadian Solar Logo">
+                    <img src="GrowattLogo.png" alt="Growatt Logo">
+                    <img src="images.png" alt="GoodWe Logo">
+                    <img src="Screenshot 2026-05-25 120352.png" alt="SVC Logo">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="main-footer">
+        <div class="footer-grid">
+            <div class="footer-contact">
+                <ul>
+                    <li><i class="fas fa-map-marker-alt fa-fw mr-2"></i>50 sunmola street Mende Maryland. Lagos</li>
+                    <li><i class="fas fa-phone-alt fa-fw mr-2"></i>0701 513 6648</li>
+                    <li><i class="fab fa-whatsapp fa-fw mr-2"></i>0701 513 6648</li>
+                    <li><i class="fas fa-envelope fa-fw mr-2"></i>swiphtgreen@gmail.com</li>
+                    <li><i class="fab fa-instagram fa-fw mr-2"></i>instagram.com/swiphtgreen</li>
+                </ul>
+            </div>
+            <div class="footer-nav">
+                <ul>
+                    <li><a href="index.html">OUR SOLUTIONS</a></li>
+                    <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                    <li><a href="gift-power.html">GIFT POWER</a></li>
+                    <li><a href="#">HIRING</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-copyright">
+            <p>&copy; 2026 swiphtgreen. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- INTERACTIVE SCRIPTS -->
+    <script src="nav.js"></script>
+    <script src="gift-power.js"></script>
+</body>
+</html>

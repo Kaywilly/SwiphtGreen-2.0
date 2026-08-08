@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen - Customize Your Solar System</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        :root {
+            --primary: #049f82;
+            --primary-light: #ddfdf7;
+            --primary-accent: #0afacd;
+            --muted: #474848;
+            --bg-canvas: #fafbfb;
+            --text-dark: #131313;
+            --border-color: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        header.config-header {
+            background-color: #fff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header.config-header .logo img {
+            height: 45px;
+        }
+
+        header.config-header .back-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        main.config-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 2.5rem;
+        }
+
+        @media (max-width: 968px) {
+            main.config-container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        .config-card {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .config-card h2 {
+            font-family: 'Fredoka', sans-serif;
+            color: var(--primary);
+            font-size: 1.35rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--primary-light);
+            padding-bottom: 0.75rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .counter-control {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .counter-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 1px solid var(--primary);
+            background-color: #fff;
+            color: var(--primary);
+            font-size: 1.25rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .counter-btn:hover:not(:disabled) {
+            background-color: var(--primary);
+            color: #fff;
+        }
+
+        .counter-btn:disabled {
+            border-color: #cbd5e1;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .counter-val {
+            font-size: 1.15rem;
+            font-weight: 700;
+            width: 50px;
+            text-align: center;
+        }
+
+        select.form-select, input.form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            outline: none;
+            background-color: #fff;
+        }
+
+        select.form-select:focus, input.form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        /* Lock info banner */
+        .lock-banner {
+            background-color: var(--primary-light);
+            border-left: 4px solid var(--primary-accent);
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--text-dark);
+            margin-top: 0.75rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        /* Right Sidebar Invoice Card */
+        .summary-sidebar {
+            position: sticky;
+            top: 90px;
+        }
+
+        .invoice-card {
+            background-color: #fff;
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 1.75rem;
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.05);
+        }
+
+        .invoice-card h3 {
+            font-family: 'Fredoka', sans-serif;
+            color: var(--primary);
+            font-size: 1.4rem;
+            text-align: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .invoice-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.95rem;
+        }
+
+        .invoice-row.total {
+            border-top: 2px solid var(--primary);
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--text-dark);
+            padding-top: 1rem;
+            margin-top: 0.5rem;
+        }
+
+        .invoice-row span.label {
+            color: var(--muted);
+        }
+
+        .invoice-row span.val {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .metric-badge {
+            display: inline-block;
+            background-color: var(--primary-light);
+            color: var(--primary);
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-top: 0.25rem;
+        }
+
+        /* Action Buttons */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 0.85rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: #038c6b;
+        }
+
+        .btn-primary:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            background-color: transparent;
+        }
+
+        .btn-outline:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* Shared Buttons */
+        .share-suite {
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+
+        .share-suite p {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--muted);
+            margin-bottom: 0.75rem;
+        }
+
+        .share-icons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .share-icons a {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background-color: #f1f5f9;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-size: 1.15rem;
+            transition: all 0.2s;
+        }
+
+        .share-icons a:hover {
+            background-color: var(--primary);
+            color: #fff;
+        }
+
+        /* OTP Modal / Verification view */
+        .auth-view {
+            text-align: center;
+            padding: 1rem 0;
+        }
+
+        .otp-input-container {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .otp-field {
+            width: 45px;
+            height: 48px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .otp-field:focus {
+            border-color: var(--primary);
+        }
+
+        /* Slots Grid */
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .slot-btn {
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .slot-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .slot-btn.selected {
+            background-color: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .slot-btn:disabled {
+            background-color: #f1f5f9;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .alert-error {
+            background-color: #fef2f2;
+            border: 1px solid #fee2e2;
+            color: #991b1b;
+        }
+
+        .alert-success {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        /* Booking Overlay */
+        .booking-success-box {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .booking-success-box i {
+            font-size: 3.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        /* Stock Status Styles */
+        .stock-badge-out {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            padding: 0.15rem 0.4rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border-radius: 4px;
+            margin-left: 8px;
+            display: inline-block;
+            text-transform: uppercase;
+        }
+
+        .stock-badge-limited {
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            padding: 0.1rem 0.3rem;
+            font-size: 0.6rem;
+            font-weight: 700;
+            border-radius: 4px;
+            margin-left: 8px;
+            display: inline-block;
+            text-transform: uppercase;
+        }
+
+        .stock-warning {
+            color: #b45309;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 0.35rem;
+            display: block;
+        }
+
+        /* Step Locking Overlay Styles */
+        .config-card {
+            position: relative; /* relative positioning for absolute child lock overlays */
+        }
+
+        .step-lock-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(250, 251, 251, 0.95);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            padding: 2rem;
+            text-align: center;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .step-lock-overlay i.lock-icon {
+            font-size: 2.8rem;
+            color: #64748b;
+            margin-bottom: 0.85rem;
+            animation: pulse-lock 2s infinite ease-in-out;
+        }
+
+        .step-lock-overlay h4 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .step-lock-overlay p {
+            font-size: 0.85rem;
+            color: var(--muted);
+            max-width: 290px;
+            line-height: 1.5;
+            margin: 0 auto;
+        }
+
+        @keyframes pulse-lock {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+
+        /* When unlocked, hide overlay with smooth fade-out and disable cursor blocks */
+        .config-card.unlocked .step-lock-overlay {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Smooth blur/fade transitions for main step contents */
+        .config-card .step-content {
+            transition: filter 0.4s ease, opacity 0.4s ease;
+        }
+
+        /* Locked / Blurred card contents state */
+        .config-card.locked .step-content {
+            filter: blur(1.5px);
+            opacity: 0.35;
+            pointer-events: none; /* disable form clicks */
+        }
+
+        /* Dashboard & Admin Elements styling */
+        .tab-btn {
+            background: none;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--muted);
+            cursor: pointer;
+            padding-bottom: 0.5rem;
+            transition: all 0.3s ease;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            position: relative;
+        }
+        .tab-badge-dot {
+            position: absolute;
+            top: -2px;
+            right: -6px;
+            width: 8px;
+            height: 8px;
+            background-color: #ef4444;
+            border-radius: 50%;
+            border: 1px solid #fafbfb;
+            display: inline-block;
+        }
+        .tab-btn.active {
+            font-weight: 600;
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
+        .history-card {
+            border: 1px solid #ddfdf7;
+            background-color: #fafbfb;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .history-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.08);
+        }
+        .history-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #ddfdf7;
+            padding-bottom: 0.5rem;
+        }
+        .history-card-header .date {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .history-card-header .status {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .status-submitted { background-color: #fef3c7; color: #d97706; }
+        .status-pending { background-color: #e0f2df; color: #b45309; }
+        .status-confirmed { background-color: #d1fae5; color: #059669; }
+        .status-invoiced { background-color: #e0f2fe; color: #2563eb; }
+        
+        .history-card-body {
+            font-size: 0.9rem;
+            color: #131313;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .history-card-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="config-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 2.5%; background-color: #fff; border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 100;">
+        <div class="logo">
+            <a href="index.html"><img src="Swipht Green Logo.png" alt="SwiphtGreen Logo" style="height: 45px; display: block;"></a>
+        </div>
+        <nav class="main-nav" style="display: flex; align-items: center;">
+            <ul style="display: flex; list-style: none; gap: 1.5rem; margin: 0; padding: 0;">
+                <li><a href="index.html" style="text-decoration: none; font-weight: 700; color: var(--text-dark); font-size: 0.85rem;">OUR SOLUTIONS</a></li>
+                <li><a href="how-it-works.html" style="text-decoration: none; font-weight: 700; color: var(--text-dark); font-size: 0.85rem;">ABOUT SOLAR</a></li>
+                <li><a href="gift-power.html" style="text-decoration: none; font-weight: 700; color: var(--text-dark); font-size: 0.85rem;">GIFT POWER</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions" style="display: flex; align-items: center; gap: 1rem;">
+            <a href="#" id="header-login-btn" class="btn btn-outline" style="width: auto; padding: 0.4rem 1rem; font-size: 0.85rem; font-weight: 600; text-decoration: none;">Login / Register</a>
+            <a href="index.html" class="back-link" style="margin-left: 0; display: inline-block; font-size: 0.85rem; text-decoration: none; font-weight: 600; color: var(--primary);"><i class="fas fa-arrow-left"></i> Back</a>
+        </div>
+    </header>
+
+    <main class="config-container">
+        <!-- Configuration Console (Left Column) -->
+        <div class="config-sections">
+
+            <!-- Step 1: Solar Panels -->
+            <div class="config-card">
+                <h2><i class="fas fa-solar-panel"></i> 1. Solar Panel Customization</h2>
+                <div class="form-group">
+                    <label>Panel Model & Wattage</label>
+                    <select class="form-select" id="panel-wattage-select">
+                        <option disabled selected>Loading panel catalog...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <div class="counter-control">
+                        <button class="counter-btn" id="panels-dec">-</button>
+                        <span class="counter-val" id="panels-count">8</span>
+                        <button class="counter-btn" id="panels-inc">+</button>
+                    </div>
+                    <small class="stock-warning" id="panels-stock-warning" style="display: none;"></small>
+                    <div class="metric-badge" id="solar-array-kWp">4.24 kWp System</div>
+                </div>
+            </div>
+
+            <!-- Step 2: Inverter -->
+            <div class="config-card">
+                <h2><i class="fas fa-bolt"></i> 2. Hybrid Inverter Customization</h2>
+                <div class="form-group">
+                    <label>Inverter Type</label>
+                    <select class="form-select" id="inverter-kva-select">
+                        <option disabled selected>Loading inverter catalog...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <div class="counter-control">
+                        <button class="counter-btn" id="inverter-dec">-</button>
+                        <span class="counter-val" id="inverter-count">1</span>
+                        <button class="counter-btn" id="inverter-inc">+</button>
+                    </div>
+                    <small class="stock-warning" id="inverters-stock-warning" style="display: none;"></small>
+                </div>
+                <div class="lock-banner" id="inverter-lock-banner">
+                    <i class="fas fa-lock"></i>
+                    <span>Inverter capacity is auto-locked to a minimum of <strong>1 x 5KVA</strong> to safely support your <strong>4.24 kWp</strong> solar array.</span>
+                </div>
+            </div>
+
+            <!-- Step 3: Battery Storage -->
+            <div class="config-card">
+                <h2><i class="fas fa-battery-three-quarters"></i> 3. Battery Bank Customization</h2>
+                <div class="form-group" style="border-bottom: 1px solid #f1f5f9; padding-bottom: 1.25rem;">
+                    <label>Residential 5kWh Modules<span id="bat5-stock-badge"></span></label>
+                    <div class="counter-control">
+                        <button class="counter-btn" id="bat5-dec">-</button>
+                        <span class="counter-val" id="bat5-count">0</span>
+                        <button class="counter-btn" id="bat5-inc">+</button>
+                    </div>
+                    <small class="stock-warning" id="bat5-stock-warning" style="display: none;"></small>
+                </div>
+                <div class="form-group" style="padding-top: 0.5rem;">
+                    <label>Premium 15kWh Modules<span id="bat15-stock-badge"></span></label>
+                    <div class="counter-control">
+                        <button class="counter-btn" id="bat15-dec">-</button>
+                        <span class="counter-val" id="bat15-count">1</span>
+                        <button class="counter-btn" id="bat15-inc">+</button>
+                    </div>
+                    <small class="stock-warning" id="bat15-stock-warning" style="display: none;"></small>
+                </div>
+                <div class="lock-banner" style="background-color: #fafbfb; border-color: var(--primary);">
+                    <i class="fas fa-info-circle" style="color: var(--primary);"></i>
+                    <span>Batteries configured in modules: total storage capacity is <strong id="total-storage-val">15 kWh</strong>.</span>
+                </div>
+            </div>
+
+            <!-- Step 3B: AC Sizing & Power Advisor -->
+            <div class="config-card" id="ac-advisor-section">
+                <h2><i class="fas fa-snowflake" style="color: var(--primary);"></i> 3B. AC Compatibility & Power Profile</h2>
+                <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+                    See how your customized system configuration supports standard Air Conditioner (AC) models overnight.
+                </p>
+
+                <!-- Why 13 Hours Crucial Block -->
+                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.85rem; color: #474848; line-height: 1.5;">
+                    <span style="display: block; font-weight: 700; color: #131313; margin-bottom: 0.35rem;"><i class="fas fa-clock" style="color: var(--primary);"></i> Why is the 13-Hour Backup Window Crucial?</span>
+                    An overnight backup requires exactly <strong>13 hours of reliable power</strong> (from 6:00 PM sundown to 7:00 AM sunup) when solar generation is completely dormant. Guaranteeing this full 13-hour window ensures your household has non-stop electricity through the critical early morning hours and keeps security systems alive. 
+                    <br><br>
+                    With your customized battery and panel configuration, this system supports a reliable continuous overnight load of up to <strong id="ac-reliable-load-val" style="color: var(--primary); font-size: 0.9rem;">0 Watts</strong> for the entire 13 hours.
+                </div>
+
+                <div id="ac-advisor-container" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div style="text-align: center; color: var(--muted); font-size: 0.85rem; padding: 1rem;">
+                        <i class="fas fa-spinner fa-spin"></i> Calculating AC compatibility...
+                    </div>
+                </div>
+                <!-- Surveyor Fallback CTA -->
+                <div id="ac-surveyor-cta" style="display: none; margin-top: 1rem; padding: 0.85rem; border: 1px solid #0afacd; background-color: #ddfdf7; border-radius: 8px; font-size: 0.85rem; color: #131313; line-height: 1.4;">
+                    <strong style="color: var(--primary); display: block; margin-bottom: 0.25rem;"><i class="fas fa-tools"></i> Need Runtime Optimization?</strong>
+                    Because your AC capabilities require managed loads, we recommend requesting a virtual technical survey after saving this design. Our team will perform a professional load audit to schedule your appliances and optimize your runtime performance.
+                </div>
+            </div>
+
+            <!-- Step 4: Authentication & Save Configuration -->
+            <div class="config-card" id="auth-section">
+                <h2><i class="fas fa-user-shield"></i> 4. Save Quote & Verify Email</h2>
+
+                <div class="step-content">
+                    <!-- Alert Box -->
+                    <div id="auth-alert" style="display: none;"></div>
+
+                    <!-- Input Email Screen -->
+                    <div id="auth-email-view">
+                        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+                            Enter your email and phone number to automatically create an account, save your system designs, and email your detailed proposal breakdown.
+                        </p>
+                        <div class="form-group" style="margin-bottom: 0.75rem;">
+                            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem;">Email Address</label>
+                            <input type="email" id="auth-email-input" class="form-input" placeholder="Enter your email address...">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem;">Phone Number (Mandatory)</label>
+                            <input type="text" id="auth-phone-input" class="form-input" placeholder="e.g. 08012345678">
+                        </div>
+                        <button class="btn btn-primary" id="btn-request-otp">Email Me My Quote & Save Setup</button>
+                    </div>
+
+                    <!-- Verify OTP Screen -->
+                    <div id="auth-otp-view" style="display: none;">
+                        <p style="font-size: 0.9rem; color: var(--muted);">
+                            We sent a secure 6-digit access code to <strong id="sent-email-placeholder"></strong>. Enter it below to confirm your identity:
+                        </p>
+                        <div class="otp-input-container">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                            <input type="text" class="otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric">
+                        </div>
+                        <button class="btn btn-primary" id="btn-verify-otp">Verify & Access Portal</button>
+                        <p style="font-size: 0.85rem; margin-top: 1rem;">
+                            Didn't receive code? <a href="#" id="resend-otp-link" style="color: var(--primary); text-decoration: none; font-weight: 600;">Resend Code</a>
+                        </p>
+                    </div>
+
+                    <!-- Authenticated Welcome View -->
+                    <div id="auth-success-view" style="display: none; text-align: left;">
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Account verified! Logged in: <strong id="logged-email-placeholder"></strong></span>
+                        </div>
+                        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem;" id="save-prompt-instructions">
+                            Your email and phone have been verified successfully. Please name your configuration and add any design notes below, then click <strong>Save Solar Setup</strong> to finalize your quote and view dashboard history.
+                        </p>
+                        
+                        <!-- Name and Save Active Setup Fields -->
+                        <div style="border-top: 1px solid #ddfdf7; padding-top: 1rem; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <h4 style="color: var(--primary); font-family: 'Fredoka', sans-serif; font-size: 1rem; margin-bottom: 0.25rem;"><i class="fas fa-save"></i> Name & Save Active Setup</h4>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem;">Configuration Name</label>
+                                <input type="text" id="save-config-name" class="form-input" placeholder="e.g. My Home System" style="padding: 0.4rem 0.75rem; font-size: 0.9rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem;">Design Notes / Details</label>
+                                <textarea id="save-config-notes" class="form-input" placeholder="e.g. 15kWh batteries for overnight backup..." style="padding: 0.4rem 0.75rem; font-size: 0.9rem; height: 60px; resize: vertical; font-family: inherit;"></textarea>
+                            </div>
+                            <button class="btn btn-primary" id="btn-save-current-config" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem; font-weight: 600;">Save Solar Setup</button>
+                        </div>
+
+                        <button class="btn btn-outline" id="btn-logout" style="margin-top: 1.5rem; width: auto; font-size: 0.85rem; padding: 0.4rem 1rem;">Log Out</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Survey Prompt Modal (shown immediately after saving) -->
+            <div id="survey-prompt-modal" class="modal-overlay" style="display: none;">
+                <div class="modal-content" style="max-width: 450px; text-align: center;">
+                    <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <h2 style="font-size: 1.5rem; color: #131313; margin-bottom: 1rem;">Saved!</h2>
+                    <p style="font-size: 0.95rem; color: var(--muted); margin-bottom: 2rem; line-height: 1.5;">
+                        Want to request a virtual survey to lock in your quote and finalize installation details?
+                    </p>
+                    <div style="display: flex; gap: 1rem; justify-content: center;">
+                        <button class="btn btn-outline" id="btn-prompt-skip" style="width: 140px; padding: 0.6rem;">Skip for Now</button>
+                        <button class="btn btn-primary" id="btn-prompt-request" style="width: 160px; padding: 0.6rem;">Request Survey</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Survey Request Modal -->
+            <div id="survey-request-modal" class="modal-overlay" style="display: none;">
+                <div class="modal-content" style="max-width: 500px;">
+                    <h2 style="font-size: 1.25rem; color: #131313; margin-bottom: 0.5rem;"><i class="fas fa-calendar-alt"></i> Request Virtual Survey</h2>
+                    <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5;">
+                        Submit your preferred time — our team will confirm and send you a calendar invite.
+                    </p>
+                    <div id="booking-alert" style="display: none;"></div>
+
+                    <div id="booking-form-view">
+                        <!-- Mandatory Phone Check inside Booking Form -->
+                        <div class="form-group" id="booking-phone-wrapper" style="display: none; margin-bottom: 1.25rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Your Phone Number (Mandatory to Book)</label>
+                            <input type="text" id="booking-phone-input" class="form-input" placeholder="e.g. 08012345678" style="padding: 0.5rem 0.75rem;">
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Select Appointment Date</label>
+                            <input type="date" id="booking-date" class="form-input" style="padding: 0.5rem 0.75rem;">
+                            <small style="color: var(--muted); font-size: 0.75rem; margin-top: 0.25rem; display: block;">Virtual meetings available Monday to Saturday, 9:00 AM - 9:00 PM WAT.</small>
+                        </div>
+                        <div class="form-group" id="slots-container-wrapper" style="display: none; margin-top: 1rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.5rem;">Select Open Time Slot (WAT / Nigeria Time)</label>
+                            <div class="slots-grid" id="available-slots-grid">
+                                <!-- Slots loaded dynamically -->
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                            <button class="btn btn-outline" id="btn-cancel-survey-request" style="width: auto; padding: 0.5rem 1rem;">Cancel</button>
+                            <button class="btn btn-primary" id="btn-confirm-booking" disabled style="width: auto; padding: 0.5rem 1rem;">Submit Request</button>
+                        </div>
+                    </div>
+                    
+                    <div id="booking-success-view" style="display: none; text-align: center; padding: 1rem 0;">
+                        <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                        <h3 style="color: #131313; margin-bottom: 0.5rem;">Request Submitted!</h3>
+                        <p style="font-size: 0.9rem; color: var(--muted); line-height: 1.5;">
+                            Your request is pending approval. You'll receive an email with the calendar invite once our team confirms your slot.
+                        </p>
+                        <button class="btn btn-primary" id="btn-close-survey-success" style="margin-top: 1.5rem; padding: 0.5rem 1.5rem; width: auto;">Done</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard / Customer History Section -->
+            <div class="config-card" id="dashboard-section" style="display: none; margin-top: 2rem;">
+                <h2><i class="fas fa-user-circle"></i> My Saved Setups & Virtual Surveys</h2>
+                <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem;">
+                    View your saved solar array configurations and details of your virtual booking slots.
+                </p>
+
+                <div class="dashboard-tabs" style="display: flex; gap: 1rem; border-bottom: 1px solid #ddfdf7; padding-bottom: 0.5rem; margin-bottom: 1.5rem;">
+                    <button class="tab-btn active" id="tab-saved-configs" aria-label="Saved Configurations"><i class="fas fa-folder-open"></i> <span>Saved Configurations</span></button>
+                    <button class="tab-btn" id="tab-surveys" aria-label="Virtual Surveys"><i class="fas fa-video"></i> <span>Virtual Surveys</span></button>
+                    <button class="tab-btn" id="tab-investments" style="display: none;" aria-label="My Investments"><i class="fas fa-chart-line"></i> <span>My Investments</span></button>
+                </div>
+
+                <div id="dashboard-configs-view">
+                    <div id="saved-configs-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="dashboard-surveys-view" style="display: none;">
+                    <div id="surveys-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="dashboard-investments-view" style="display: none;">
+                    <div id="investments-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Control Console Section -->
+            <div class="config-card" id="admin-section" style="display: none; margin-top: 2rem; border: 2px solid var(--primary); max-width: 100vw; overflow-x: hidden;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 0.5rem; border-bottom: 1px dashed var(--primary); padding-bottom: 0.75rem;">
+                    <h2 style="margin: 0; border: none; padding: 0;"><i class="fas fa-user-shield"></i> Admin Control Console</h2>
+                    <span id="admin-welcome-msg" style="font-size: 1rem; font-weight: 700; color: var(--primary); background-color: var(--subtle); padding: 0.35rem 0.75rem; border-radius: 20px; border: 1px solid #ddfdf7;">Welcome!</span>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1rem;">
+                    Staff dashboard to view slots, modify configurations, apply custom pricing discounts, and lock final invoices.
+                </p>
+
+                <!-- Dynamic Search Bar -->
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <div style="position: relative; display: flex; align-items: center;">
+                        <span style="position: absolute; left: 1rem; color: var(--muted);"><i class="fas fa-search"></i></span>
+                        <input type="text" id="admin-search-input" class="form-input" placeholder="Search by Client Name, Email, or Phone Number..." style="padding-left: 2.5rem; border-radius: 8px;">
+                    </div>
+                </div>
+
+                <div id="admin-stats-container" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+                    <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);" id="stat-user-configs">0</div>
+                        <div style="font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">User Configs</div>
+                    </div>
+                    <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #0891b2;" id="stat-admin-configs">0</div>
+                        <div style="font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">Admin Configs</div>
+                    </div>
+                    <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #d97706;" id="stat-issued-invoices">0</div>
+                        <div style="font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">Invoices Issued</div>
+                    </div>
+                    <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1rem; text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: #16a34a;" id="stat-receipts-issued">0</div>
+                        <div style="font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">Receipts Issued</div>
+                    </div>
+                    <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1rem; text-align: center; overflow: hidden;">
+                        <div style="font-size: 1.25rem; font-weight: 700; color: #049f82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="stat-total-revenue">₦0</div>
+                        <div style="font-size: 0.7rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">Total Revenue</div>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 1px solid #ddfdf7; padding-bottom: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                    <div class="dashboard-tabs" style="display: flex; gap: 1rem; border-bottom: none; padding-bottom: 0; margin: 0;">
+                        <button class="tab-btn active" id="admin-tab-slots" aria-label="All Virtual Slots"><i class="fas fa-calendar-alt"></i> <span>All Virtual Slots</span></button>
+                        <button class="tab-btn" id="admin-tab-configs" aria-label="Client Configurations"><i class="fas fa-clipboard-list"></i> <span>Client Configurations</span></button>
+                        <button class="tab-btn" id="admin-tab-approvals" style="display: none;" aria-label="Pending Approvals"><i class="fas fa-check-circle"></i> <span>Pending Approvals</span></button>
+                        <button class="tab-btn" id="admin-tab-investors" style="display: none;" aria-label="Investor Management"><i class="fas fa-coins"></i> <span>Investor Management</span></button>
+                        <button class="tab-btn" id="admin-tab-links" style="display: none;" aria-label="Shareable Links"><i class="fas fa-link"></i> <span>Shareable Links</span></button>
+                        <button class="tab-btn" id="admin-tab-gift-power" style="display: none;" aria-label="Gift Power Leads"><i class="fas fa-gift"></i> <span>Gift Power Leads</span></button>
+                    </div>
+                    <button class="btn btn-primary" id="btn-open-create-proposal" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; background-color: var(--primary);"><i class="fas fa-plus-circle"></i> Create Custom Proposal</button>
+                </div>
+
+                <div id="admin-slots-view">
+                    <div id="admin-slots-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="admin-configs-view" style="display: none;">
+                    <div id="admin-configs-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="admin-approvals-view" style="display: none;">
+                    <div id="admin-approvals-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="admin-investors-view" style="display: none;">
+                    <div id="admin-investors-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="admin-links-view" style="display: none; font-family: 'Plus Jakarta Sans', sans-serif;">
+                    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; margin-top: 1rem;">
+                        <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; font-size: 1.2rem; margin-bottom: 0.75rem;"><i class="fas fa-link"></i> Non-Public Shareable Links</h3>
+                        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1.25rem;">
+                            These are private links intended only for prequalified investors, partners, or specific individuals. You can copy and share them directly.
+                        </p>
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: 6px; flex-wrap: wrap; gap: 0.5rem;">
+                                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                                    <strong style="font-size: 0.9rem; color: var(--text-dark);">Crowd-Investment Portal</strong>
+                                    <span style="font-size: 0.75rem; color: var(--muted);">Private portal for prequalified investors to view and manage campaigns</span>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <input type="text" value="invest.html" id="share-link-invest" readonly style="font-size: 0.8rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 4px; background: #f8fafc; width: 100px; text-align: center;">
+                                    <button class="btn btn-primary" id="btn-copy-share-invest" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; height: auto;">Copy Link</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="admin-gift-power-view" style="display: none;">
+                    <div id="admin-gift-power-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Invoice Editor Modal -->
+            <div id="invoice-editor-modal" class="invoice-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="invoice-modal-content" style="background-color: #fafbfb; padding: 2rem; border: 2px solid var(--primary); border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-file-invoice-dollar"></i> Adjust Invoice details</h3>
+                    <form id="invoice-edit-form" style="display: flex; flex-direction: column; gap: 1rem;">
+                        <input type="hidden" id="edit-config-id">
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                            <div class="form-group">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Customer Email</label>
+                                <input type="text" id="edit-customer-email" class="form-input" disabled style="background-color: #f1f5f9; padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Full Name</label>
+                                <input type="text" id="edit-customer-name" class="form-input" placeholder="e.g. Jane Doe" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Panels Count</label>
+                                <input type="number" id="edit-panel-count" class="form-input" min="1" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Panel Wattage (W)</label>
+                                <input type="number" id="edit-panel-wattage" class="form-input" min="100" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Inverter Count</label>
+                                <input type="number" id="edit-inverter-count" class="form-input" min="1" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Inverter Model</label>
+                                <select id="edit-inverter-model" class="form-select" style="padding: 0.5rem 0.75rem;">
+                                    <option value="5KVA">5KVA</option>
+                                    <option value="10KVA">10KVA</option>
+                                    <option value="15KVA">15KVA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">5kWh Battery Count</label>
+                                <input type="number" id="edit-bat5-count" class="form-input" min="0" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.75rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">15kWh Battery Count</label>
+                                <input type="number" id="edit-bat15-count" class="form-input" min="0" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                        </div>
+
+                        <div style="border-top: 1px solid #ddfdf7; padding-top: 0.75rem; margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Hardware Total Price (₦)</label>
+                                <input type="number" id="edit-hw-price" class="form-input" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Service & Installation Fee (₦)</label>
+                                <input type="number" id="edit-service-price" class="form-input" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Total Price (₦)</label>
+                                <input type="number" id="edit-total-price" class="form-input" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Email Message</label>
+                                <textarea id="edit-email-message" class="form-input" placeholder="Enter custom message details..." style="padding: 0.5rem 0.75rem; height: 100px; resize: vertical; font-family: inherit; font-size: 0.85rem; line-height: 1.4; border-radius: 6px; border: 1px solid var(--primary);"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Admin Approval Actions Block (shown only under review mode) -->
+                        <div id="approval-actions-container" style="display: none; border-top: 1px dashed var(--primary); padding-top: 1rem; margin-top: 0.5rem; flex-direction: column; gap: 0.75rem;">
+                            <h4 style="color: var(--primary); font-family: 'Fredoka', sans-serif; font-size: 1rem; margin: 0;"><i class="fas fa-check-double"></i> Administrative Audit Action</h4>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Denial Reason (Mandatory if Denying)</label>
+                                <textarea id="edit-denial-reason" class="form-input" placeholder="Enter reason if denying this proposal..." style="padding: 0.5rem 0.75rem; height: 60px; resize: vertical; font-family: inherit; font-size: 0.85rem; border-color: #f87171;"></textarea>
+                            </div>
+                            <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                                <button type="button" class="btn" id="btn-deny-proposal" style="width: auto; background-color: #ef4444; color: white; padding: 0.5rem 1rem; font-size: 0.85rem;"><i class="fas fa-times-circle"></i> Deny Proposal</button>
+                                <button type="button" class="btn btn-primary" id="btn-approve-proposal" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem;"><i class="fas fa-check-circle"></i> Approve Proposal</button>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+                            <button type="button" class="btn btn-outline" id="btn-cancel-invoice-edit" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btn-submit-invoice-edit" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">Update & Email Invoice</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Issue Receipt Modal -->
+            <div id="receipt-modal" class="invoice-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="invoice-modal-content" style="background-color: #fafbfb; padding: 2rem; border: 2px solid var(--primary); border-radius: 12px; width: 90%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-receipt"></i> Issue Official Receipt</h3>
+                    <form id="receipt-form" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                        <input type="hidden" id="receipt-config-id">
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Client Email</label>
+                            <input type="text" id="receipt-customer-email" class="form-input" disabled style="background-color: #f1f5f9; padding: 0.5rem 0.75rem;">
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Payment Date</label>
+                            <input type="date" id="receipt-payment-date" class="form-input" required style="padding: 0.5rem 0.75rem;">
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Amount Paid (₦)</label>
+                            <input type="number" id="receipt-amount-paid" class="form-input" placeholder="e.g. 5200000" required style="padding: 0.5rem 0.75rem;">
+                            <div style="font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem;">Prefilled with invoiced obligation subtotal. Adjust if deposit.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Proposed Project Commencement Date</label>
+                            <input type="date" id="receipt-commencement-date" class="form-input" required style="padding: 0.5rem 0.75rem;">
+                        </div>
+
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Administrative Receipt Notes</label>
+                            <textarea id="receipt-notes" class="form-input" placeholder="e.g. Received via transfer, fully confirmed..." style="padding: 0.5rem 0.75rem; height: 60px; resize: vertical; font-family: inherit; font-size: 0.85rem;"></textarea>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+                            <button type="button" class="btn btn-outline" id="btn-cancel-receipt" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btn-submit-receipt" style="width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;">Issue & Send Receipt</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Create Custom Proposal Modal -->
+            <div id="create-proposal-modal" class="invoice-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="invoice-modal-content" style="background-color: #fafbfb; padding: 2rem; border: 2px solid var(--primary); border-radius: 12px; width: 95%; max-width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto; max-height: 90vh;">
+                    <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-plus-circle"></i> Create Custom Proposal</h3>
+                    <form id="create-proposal-form" style="display: flex; flex-direction: column; gap: 1rem;">
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.75rem;">
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Client Email</label>
+                                <input type="email" id="prop-customer-email" class="form-input" placeholder="e.g. name@example.com" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Full Name</label>
+                                <input type="text" id="prop-customer-name" class="form-input" placeholder="e.g. Jane Doe" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Phone Number</label>
+                            <input type="text" id="prop-customer-phone" class="form-input" placeholder="e.g. +2348012345678" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Solar Panels Count</label>
+                                <input type="number" id="prop-panel-count" class="form-input" value="8" min="1" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Panel Wattage (W)</label>
+                                <input type="number" id="prop-panel-wattage" class="form-input" value="530" min="100" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Inverter Count</label>
+                                <input type="number" id="prop-inverter-count" class="form-input" value="1" min="1" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Inverter Model</label>
+                                <select id="prop-inverter-model" class="form-select" style="padding: 0.4rem 0.6rem; font-size: 0.85rem; height: auto;">
+                                    <option value="5KVA">5KVA</option>
+                                    <option value="10KVA">10KVA</option>
+                                    <option value="15KVA">15KVA</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">5kWh Battery Count</label>
+                                <input type="number" id="prop-bat5-count" class="form-input" value="0" min="0" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">15kWh Battery Count</label>
+                                <input type="number" id="prop-bat15-count" class="form-input" value="1" min="0" required style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Custom Accessories / Surcharges Section -->
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label style="display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem;">
+                                <span>Custom Accessories / Surcharges (Optional)</span>
+                                <button type="button" class="btn btn-outline" id="btn-prop-add-custom-item" style="width: auto; padding: 0.2rem 0.5rem; font-size: 0.7rem; height: auto; border-color: var(--primary); color: var(--primary); display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-plus"></i> Add Line</button>
+                            </label>
+                            <div id="prop-custom-items-container" style="display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.25rem;">
+                                <!-- Dynamic rows are appended here -->
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Custom Total Price (₦) <span style="font-weight: normal; font-size: 0.75rem; color: var(--primary);">(Optional Override)</span></label>
+                            <input type="number" id="prop-total-price" class="form-input" placeholder="Leave blank to use catalog pricing math" style="padding: 0.4rem 0.6rem; font-size: 0.85rem;">
+                            <div id="prop-usd-price-display" style="font-size: 0.75rem; color: var(--primary); font-weight: 600; margin-top: 0.25rem;">(≈ $0)</div>
+                        </div>
+
+                        <!-- Invisible Dynamic Discount Calculator Section -->
+                        <div id="prop-discount-panel" style="display: none; background-color: #ddfdf7; border: 1px solid #0afacd; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <div style="font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 0.25rem; margin-bottom: 0.25rem;"><i class="fas fa-tags"></i> Dynamic Discount Calculation</div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.15rem; color: var(--muted);">
+                                <span>Standard Catalog Price:</span>
+                                <span id="prop-std-price-lbl" style="font-weight: 600;">₦0</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.15rem; color: var(--muted);">
+                                <span>Admin Overridden Price:</span>
+                                <span id="prop-custom-price-lbl" style="font-weight: 600; color: #16a34a;">₦0</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; border-top: 1px dashed #0afacd; padding-top: 0.25rem; font-weight: 700; color: var(--primary);">
+                                <span>Total Discount Applied:</span>
+                                <span id="prop-discount-lbl">₦0 (0.0%)</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0.5rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Design Notes & Custom Memo</label>
+                            <textarea id="prop-notes" class="form-input" placeholder="e.g. Special wholesale price offered on 15kWh batteries..." style="padding: 0.4rem 0.6rem; font-size: 0.85rem; height: 60px; resize: vertical; font-family: inherit;"></textarea>
+                        </div>
+
+                        <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 0.5rem;">
+                            <button type="button" class="btn btn-outline" id="btn-cancel-create-proposal" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem;">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btn-submit-create-proposal" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem;">Create & Email Proposal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sticky Proposal Summary Sidebar (Right Column) -->
+        <div class="summary-sidebar">
+            <div class="invoice-card">
+                <h3>SOLAR ESTIMATE SUMMARY</h3>
+                
+                <div class="invoice-row">
+                    <span class="label">Solar Power Array:</span>
+                    <span class="val" id="summary-pv">0.00 kWp</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Solar Panels:</span>
+                    <span class="val" id="summary-panels">0 x 530W</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Inverter System:</span>
+                    <span class="val" id="summary-inverter">0 x 5KVA</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Battery Storage:</span>
+                    <span class="val" id="summary-battery">0 kWh</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Daily Solar Generation:</span>
+                    <span class="val" id="summary-generation">0.00 kWh</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Reliable Night Load:</span>
+                    <span class="val" id="summary-nightload">0 Watts</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Hardware Subtotal:</span>
+                    <span class="val" id="summary-hwprice">₦0</span>
+                </div>
+                <div class="invoice-row">
+                    <span class="label">Delivery & Service Fee:</span>
+                    <span class="val" id="summary-serviceprice">₦0</span>
+                </div>
+                
+                <div class="invoice-row total">
+                    <span>Total Investment:</span>
+                    <span class="val" style="color: var(--primary);">
+                        <span id="summary-total">₦0</span>
+                        <small style="display: block; font-size: 0.75rem; font-weight: normal; color: var(--muted);" id="summary-total-usd"></small>
+                    </span>
+                </div>
+
+                <div class="share-suite">
+                    <p><i class="fas fa-share-alt"></i> Share Configuration</p>
+                    <div class="share-icons">
+                        <a href="#" id="share-whatsapp" target="_blank" title="Share via WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                        <a href="#" id="share-telegram" target="_blank" title="Share via Telegram"><i class="fab fa-telegram"></i></a>
+                        <a href="#" id="share-twitter" target="_blank" title="Share via X"><i class="fab fa-twitter"></i></a>
+                        <a href="#" id="share-facebook" target="_blank" title="Share via Facebook"><i class="fab fa-facebook"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+            <!-- Unified Login / Register Modal -->
+            <div id="login-modal" class="login-modal" style="display: none; position: fixed; z-index: 1010; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="login-modal-content" style="background-color: #fafbfb; padding: 2.5rem; border: 2px solid var(--primary); border-radius: 12px; width: 90%; max-width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative; font-family: 'Plus Jakarta Sans', sans-serif;">
+                    <button id="btn-close-login-modal" style="position: absolute; top: 1rem; right: 1.25rem; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted);">&times;</button>
+                    
+                    <div id="modal-auth-alert" class="alert alert-error" style="display: none; margin-bottom: 1rem;"></div>
+
+                    <!-- Input Email Screen -->
+                    <div id="modal-auth-email-view">
+                        <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 0.5rem; font-size: 1.4rem;"><i class="fas fa-user-circle"></i> Log In / Access Portal</h3>
+                        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.4;">
+                            Log in or access your saved setups — enter your email to continue.
+                        </p>
+                        <div class="form-group" style="margin-bottom: 1.25rem;">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Email Address</label>
+                            <input type="email" id="modal-auth-email-input" class="form-input" placeholder="e.g. name@example.com" style="padding: 0.6rem 0.85rem; font-size: 0.95rem;">
+                        </div>
+                        <button class="btn btn-primary" id="btn-modal-request-otp" style="padding: 0.65rem 1rem; font-size: 0.95rem; font-weight: 600;">Request Secure Access Code</button>
+                    </div>
+
+                    <!-- Verify OTP Screen -->
+                    <div id="modal-auth-otp-view" style="display: none;">
+                        <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 0.5rem; font-size: 1.4rem;"><i class="fas fa-key"></i> Confirm Verification</h3>
+                        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.4;">
+                            We sent a secure 6-digit access code to <strong id="modal-sent-email-placeholder" style="color: #131313;"></strong>. Enter it below to confirm your identity:
+                        </p>
+                        <div class="otp-input-container" style="display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.5rem;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                            <input type="text" class="modal-otp-field" maxlength="1" pattern="[0-9]*" inputmode="numeric" style="width: 42px; height: 46px; text-align: center; font-size: 1.25rem; font-weight: 700; border: 1.5px solid #ddfdf7; border-radius: 6px; outline: none; background-color: #fafbfb; color: #131313;">
+                        </div>
+                        <button class="btn btn-primary" id="btn-modal-verify-otp" style="padding: 0.65rem 1rem; font-size: 0.95rem; font-weight: 600;">Confirm & Log In</button>
+                        <p style="font-size: 0.85rem; margin-top: 1.25rem; text-align: center; color: var(--muted);">
+                            Didn't receive code? <a href="#" id="modal-resend-otp-link" style="color: var(--primary); text-decoration: none; font-weight: 600;">Resend Code</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Investment Breakdown Modal -->
+            <div id="investment-breakdown-modal" class="invoice-modal" style="display: none; position: fixed; z-index: 1020; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="invoice-modal-content" style="background-color: #fafbfb; padding: 2rem; border: 2px solid var(--primary); border-radius: 12px; width: 95%; max-width: 650px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow-y: auto; max-height: 90vh;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary-light); padding-bottom: 0.75rem; margin-bottom: 1.5rem;">
+                        <h2 id="breakdown-modal-title" style="font-family: 'Fredoka', sans-serif; color: var(--primary); margin: 0; font-size: 1.6rem;"><i class="fas fa-network-wired"></i> Investment Breakdown</h2>
+                        <button id="btn-close-breakdown-modal" style="background: none; border: none; font-size: 1.5rem; color: var(--muted); cursor: pointer;"><i class="fas fa-times"></i></button>
+                    </div>
+
+                    <div class="dashboard-tabs" style="display: flex; gap: 1rem; border-bottom: 1px solid #ddfdf7; padding-bottom: 0.5rem; margin-bottom: 1.5rem;">
+                        <button class="tab-btn active" id="breakdown-tab-ledger" aria-label="Investors & Profit Shares"><i class="fas fa-coins"></i> <span>Investors & Profit Shares</span></button>
+                        <button class="tab-btn" id="breakdown-tab-rules" aria-label="Investment Rules"><i class="fas fa-info-circle"></i> <span>Investment Rules</span></button>
+                    </div>
+
+                    <!-- Tab 1: Investors Ledger View -->
+                    <div id="breakdown-ledger-view">
+                        <div style="overflow-x: auto;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+                                <thead>
+                                    <tr style="background-color: var(--primary-light); color: var(--primary); font-weight: 700; border-bottom: 2px solid #0afacd;">
+                                        <th style="padding: 0.75rem 1rem; border-radius: 6px 0 0 6px;">Inv_ID</th>
+                                        <th style="padding: 0.75rem 1rem;">Name</th>
+                                        <th style="padding: 0.75rem 1rem; text-align: right;">Pledged</th>
+                                        <th style="padding: 0.75rem 1rem; text-align: right;">Invested</th>
+                                        <th style="padding: 0.75rem 1rem; text-align: right; border-radius: 0 6px 6px 0;">Profit Share %</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="breakdown-ledger-table-body">
+                                    <!-- Loaded dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Investment Rules View -->
+                    <div id="breakdown-rules-view" style="display: none; font-size: 0.85rem; line-height: 1.5; color: var(--muted); max-height: 50vh; overflow-y: auto; padding-right: 0.5rem;">
+                        <h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); margin-top: 0; margin-bottom: 0.75rem; font-size: 1.15rem;">Investment Rules and Guidelines</h3>
+                        
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">1. Investment Cycles</h4>
+                        <p style="margin: 0 0 0.75rem 0;">Inventory investments operate in cycles. A cycle is defined as the complete sale and utilization of the inventory purchased with invested funds.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">2. Transparency and Participation</h4>
+                        <p style="margin: 0 0 0.5rem 0;">Investors will receive visibility into how inventory is allocated across projects and the extent to which inventory has been utilized during each cycle.</p>
+                        <p style="margin: 0 0 0.75rem 0;">At the end of a cycle, investors may choose to:</p>
+                        <ul style="margin: 0 0 0.75rem 1.25rem; padding: 0;">
+                            <li style="margin-bottom: 0.25rem;">Continue into the next investment cycle; or</li>
+                            <li>Withdraw their investment in full.</li>
+                        </ul>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">3. Additional Capital Requirements</h4>
+                        <p style="margin: 0 0 0.5rem 0;">At the commencement of a new cycle, investors may be required to increase their investment contribution if market conditions, supplier pricing, or inventory requirements necessitate a higher capital base to maintain target margins and secure bulk purchase discounts.</p>
+                        <p style="margin: 0 0 0.75rem 0;">The objective is to preserve a minimum target return of approximately 10% on inventory sales where market conditions permit.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">4. Variable Returns</h4>
+                        <p style="margin: 0 0 0.5rem 0;">Returns are not fixed and may vary from project to project. Factors influencing profitability include:</p>
+                        <ul style="margin: 0 0 0.5rem 1.25rem; padding: 0;">
+                            <li style="margin-bottom: 0.25rem;">Project location and terrain</li>
+                            <li style="margin-bottom: 0.25rem;">Client relationship and negotiation dynamics</li>
+                            <li style="margin-bottom: 0.25rem;">Project complexity</li>
+                            <li style="margin-bottom: 0.25rem;">Operational and execution risks</li>
+                            <li>Prevailing market conditions</li>
+                        </ul>
+                        <p style="margin: 0 0 0.75rem 0;">Investors should therefore understand that returns will fluctuate based on actual business performance.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">5. Business Cost Considerations</h4>
+                        <p style="margin: 0 0 0.75rem 0;">Operating costs are dynamic and subject to changes in market realities, logistics, exchange rates, labor costs, and material pricing. Investment expectations should be aligned with this reality.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">6. Withdrawal Policy</h4>
+                        <p style="margin: 0 0 0.75rem 0;">Full withdrawal of invested capital is only guaranteed at the completion of an investment cycle.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">7. Early Withdrawal</h4>
+                        <p style="margin: 0 0 0.5rem 0;">Investors who elect to withdraw before the completion of a cycle will be subject to:</p>
+                        <ul style="margin: 0 0 0.75rem 1.25rem; padding: 0;">
+                            <li style="margin-bottom: 0.25rem;">A 10% processing fee applied against the remaining investment balance.</li>
+                            <li style="margin-bottom: 0.25rem;">A reduction in their ownership percentage within the investment pool.</li>
+                            <li>A corresponding reduction in future profit participation.</li>
+                        </ul>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">8. Profit Distribution</h4>
+                        <p style="margin: 0 0 0.75rem 0;">Profits are distributed every two months, subject to the amount available for distribution and prevailing business requirements.</p>
+
+                        <h4 style="color: var(--text-dark); margin-top: 1rem; margin-bottom: 0.25rem; font-weight: 600;">9. Duration of Investment Cycles</h4>
+                        <p style="margin: 0 0 0.5rem 0;">Investment cycles do not have a fixed duration. Depending on market conditions and inventory turnover, a cycle may be completed in as little as one week or may extend up to one year.</p>
+                        <p style="margin: 0 0 0.75rem 0;">Cycle duration is determined entirely by market realities, project demand, inventory movement, and overall business conditions.</p>
+                    </div>
+                </div>
+            </div>
+
+    </main>
+
+    <!-- Global Footer -->
+    <footer class="main-footer" style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; border-top: 1px solid #474848; font-family: 'Plus Jakarta Sans', sans-serif;">
+        <p>&copy; 2026 SwiphtGreen. All rights reserved.</p>
+    </footer>
+
+    <script src="nav.js"></script>
+    <script src="configure.js"></script>
+</body>
+</html>
