@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen - Data Driven Energy Deployment</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Discover SwiphtGreen's data-driven approach to solar energy. We monitor and track real-time photovolatic output, battery usage, and grid metrics to optimize performance.">
+    <meta name="keywords" content="SwiphtGreen data driven, solar monitoring Nigeria, smart energy tracking, solar efficiency data, solar power Lagos">
+    <link rel="canonical" href="https://swiphtgreen.com/monitoring.html" />
+
+    <!-- OpenGraph Social SEO Meta Tags -->
+    <meta property="og:title" content="SwiphtGreen - Data Driven Energy Generation Deployment" />
+    <meta property="og:description" content="Colled and analyzed energy metrics that empower real-time energy independence." />
+    <meta property="og:image" content="https://swiphtgreen.com/datadriven.png" />
+    <meta property="og:url" content="https://swiphtgreen.com/monitoring.html" />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            background-color: var(--off-white);
+            color: var(--jet-black);
+            line-height: 1.75;
+            font-size: 1.05rem;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .main-header {
+            background-color: var(--jet-black);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 2.5rem;
+        }
+
+        .main-nav a {
+            color: #fafbfb !important;
+            transition: color 0.3s ease;
+        }
+
+        .main-nav a:hover, .main-nav .active-nav {
+            color: var(--primary-accent) !important;
+        }
+
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--primary-accent);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .back-link:hover {
+            transform: translateX(-4px);
+        }
+
+        .back-link i {
+            margin-right: 0.5rem;
+        }
+
+        .about-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 4px 20px rgba(4, 159, 130, 0.06);
+            margin-bottom: 4rem;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            font-size: 2.4rem;
+            line-height: 1.25;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .about-subtitle {
+            font-family: var(--font-heading);
+            color: var(--slate-gray);
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        .about-section-heading {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.4rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed var(--light-teal);
+            padding-bottom: 0.25rem;
+        }
+
+        .brand-p {
+            margin-bottom: 1.25rem;
+            color: var(--slate-gray);
+            font-size: 1.05rem;
+        }
+
+        /* Bullet List styling */
+        .track-list {
+            list-style: none;
+            padding: 0;
+            margin: 1.5rem 0 2rem 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .track-item {
+            background-color: var(--off-white);
+            border: 1px solid var(--light-teal);
+            border-radius: 8px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .track-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.05);
+        }
+
+        .track-icon-wrapper {
+            background-color: var(--light-teal);
+            color: var(--primary-accent);
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .track-details {
+            flex-grow: 1;
+        }
+
+        .track-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--jet-black);
+            margin-bottom: 0.25rem;
+        }
+
+        .track-desc {
+            font-size: 0.9rem;
+            color: var(--slate-gray);
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        /* CTA Card Styling */
+        .cta-card {
+            background-color: var(--light-teal);
+            border: 2px solid var(--primary-accent);
+            border-radius: 12px;
+            padding: 2.5rem;
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.08);
+        }
+
+        .cta-card h2 {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.6rem;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+        }
+
+        .cta-card p {
+            font-size: 1rem;
+            color: var(--slate-gray);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        /* Responsive image wrapper */
+        .monitoring-image-container {
+            margin: 2.5rem 0;
+            text-align: center;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: #ffffff;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.05);
+            padding: 1rem;
+        }
+
+        .monitoring-image-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 768px) {
+            .about-card {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.85rem;
+            }
+            .about-subtitle {
+                font-size: 1.1rem;
+                margin-bottom: 1.5rem;
+            }
+            .track-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KTZ6B0KJB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1KTZ6B0KJB');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","xzay1e3gb6");
+    </script>
+</head>
+<body>
+
+    <!-- Header Partial (Consistent style) -->
+    <header class="main-header">
+        <div class="logo">
+            <a href="index.html" style="background: none; padding: 0; border: none; display: block;">
+                <img src="Swipht Green Logo.png" alt="Swipht Green Logo">
+            </a>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="solutions.html">OUR SOLUTIONS</a></li>
+                <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                <li><a href="gift-power.html">GIFT POWER</a></li>
+                <li><a href="about.html">ABOUT US</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <a href="index.html#calculator" class="btn btn-secondary">CALCULATE YOUR SAVINGS</a>
+        </div>
+    </header>
+
+    <main class="about-container">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Main Platform
+        </a>
+
+        <article class="about-card">
+            <!-- Section 1: Intro -->
+            <h1>Data Driven Energy Generation Deployment</h1>
+            <div class="about-subtitle">How localized solar analytics and active system tracking empower long-term energy independence.</div>
+
+            <p class="brand-p">
+                SwiphtGreen has collated a vast amount of energy data which has allowed us to truly make many of our clients' energy generation and distribution independent.
+            </p>
+
+            <!-- Section 2: Why Data Matters As Much As Hardware -->
+            <h3 class="about-section-heading">Why Data Matters As Much As Hardware</h3>
+            <p class="brand-p">
+                Anyone can install solar panels. Making them actually work — reliably, efficiently, and matched to how a home or business really uses power — takes data. Every SwiphtGreen system feeds real-time performance data back into how we design the next one, and how we support the ones already running.
+            </p>
+
+            <!-- Section 3: What We Track, Live -->
+            <h3 class="about-section-heading">What We Track, Live</h3>
+            <p class="brand-p">
+                This isn't a once-a-month report. It's a live energy trend dashboard, viewable by hour, day, month, or year — so you always know exactly how your system is performing.
+            </p>
+
+            <ul class="track-list">
+                <!-- 1. Photovoltaic Output -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-sun"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Photovoltaic Output</div>
+                        <p class="track-desc">Exactly how much your panels are generating, moment to moment.</p>
+                    </div>
+                </li>
+
+                <!-- 2. Grid Import -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-plug-circle-check"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Grid Import</div>
+                        <p class="track-desc">When and how much power is being pulled from the national grid.</p>
+                    </div>
+                </li>
+
+                <!-- 3. Generator Import -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-gas-pump"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Generator Import</div>
+                        <p class="track-desc">Backup generator usage, tracked to show you exactly when and why it kicks in.</p>
+                    </div>
+                </li>
+
+                <!-- 4. Grid Export -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-arrow-right-to-bracket"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Grid Export</div>
+                        <p class="track-desc">Surplus power sent back to the grid, where applicable.</p>
+                    </div>
+                </li>
+
+                <!-- 5. Load Consumption -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-house-laptop"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Load Consumption</div>
+                        <p class="track-desc">What your home or business is actually drawing in real time.</p>
+                    </div>
+                </li>
+
+                <!-- 6. Battery Charging & Discharging -->
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-battery-three-quarters"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Battery Status</div>
+                        <p class="track-desc">How your storage is being used across the day.</p>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Visual Asset embedding -->
+            <div class="monitoring-image-container">
+                <img src="datadriven.png" alt="Data Driven Energy Trend Dashboard">
+            </div>
+
+            <!-- Section 4: From Data to Better Systems -->
+            <h3 class="about-section-heading">From Data to Better Systems</h3>
+            <p class="brand-p">
+                Every one of our 200+ installations feeds into a growing dataset — now over 900 days of continuous performance data across 6 cities. That data doesn't just sit in a report. It directly shapes:
+            </p>
+
+            <ul class="track-list" style="margin-top: 1rem;">
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Sizing Accuracy</div>
+                        <p class="track-desc">Real consumption patterns, not estimates, inform how we size the next system.</p>
+                    </div>
+                </li>
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Component Selection</div>
+                        <p class="track-desc">We know which inverters and batteries actually perform best under Nigerian grid and climate conditions, because we've measured it.</p>
+                    </div>
+                </li>
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-wrench"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Faster Troubleshooting</div>
+                        <p class="track-desc">If a system underperforms, we can see it and act on it, often before a client notices.</p>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Section 5: What This Means For You -->
+            <h3 class="about-section-heading">What This Means for You</h3>
+            <ul class="track-list" style="margin-top: 1rem;">
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-eye"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Full Visibility</div>
+                        <p class="track-desc">Full visibility into your own system's performance, anytime.</p>
+                    </div>
+                </li>
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Proactive Support</div>
+                        <p class="track-desc">A support team that can diagnose issues remotely, using real data instead of guesswork.</p>
+                    </div>
+                </li>
+                <li class="track-item">
+                    <div class="track-icon-wrapper">
+                        <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <div class="track-details">
+                        <div class="track-title">Absolute Confidence</div>
+                        <p class="track-desc">Confidence that your system was sized using evidence from hundreds of real installations, not a generic formula.</p>
+                    </div>
+                </li>
+            </ul>
+
+            <!-- Section 6: Closing CTA -->
+            <div class="cta-card">
+                <h2>Ready to Track Your Savings Live?</h2>
+                <p>
+                    Get your system sized by real-world usage patterns, then watch your energy bills drop to zero in real time.
+                </p>
+                <a href="contact.html" class="btn btn-primary" style="text-decoration: none;">Talk to Us About Monitoring</a>
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer Partial -->
+    <footer style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; margin-top: 4rem; border-top: 1px solid #474848;">
+        <p>&copy; 2026 SwiphtGreen. All rights reserved. &bull; <a href="privacy.html" style="color: #0afacd; text-decoration: none;">Privacy & Terms</a></p>
+    </footer>
+
+    <!-- Shared Navigation & Mobile Hamburger script -->
+    <script src="nav.js"></script>
+</body>
+</html>

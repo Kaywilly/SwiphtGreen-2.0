@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen - Privacy & Terms</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Read SwiphtGreen's Privacy Policy and Terms of Service. Learn how we protect your personal data, secure OTP logins, calculate solar sizing estimates, and manage crowd-investments.">
+    <meta name="keywords" content="SwiphtGreen privacy policy, terms of service, user agreement, solar investment terms, secure solar Lagos">
+    <link rel="canonical" href="https://swiphtgreen.com/privacy.html" />
+
+    <!-- OpenGraph Social SEO Meta Tags -->
+    <meta property="og:title" content="SwiphtGreen - Privacy Policy & Terms of Service" />
+    <meta property="og:description" content="Discover how we secure your data and the guidelines governing our solar sizing configurator, crowd-investments, and Gift Power sponsorships." />
+    <meta property="og:image" content="https://swiphtgreen.com/Swipht%20Green%20Logo.png" />
+    <meta property="og:url" content="https://swiphtgreen.com/privacy.html" />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            background-color: var(--off-white);
+            color: var(--jet-black);
+            line-height: 1.75;
+            font-size: 1.05rem;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .main-header {
+            background-color: var(--jet-black);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 2.5rem;
+        }
+
+        .main-nav a {
+            color: #fafbfb !important;
+            transition: color 0.3s ease;
+        }
+
+        .main-nav a:hover, .main-nav .active-nav {
+            color: var(--primary-accent) !important;
+        }
+
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--primary-accent);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .back-link:hover {
+            transform: translateX(-4px);
+        }
+
+        .back-link i {
+            margin-right: 0.5rem;
+        }
+
+        .about-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 4px 20px rgba(4, 159, 130, 0.06);
+            margin-bottom: 4rem;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            font-size: 2.4rem;
+            line-height: 1.25;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .about-subtitle {
+            font-family: var(--font-heading);
+            color: var(--slate-gray);
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        .about-section-heading {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.4rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed var(--light-teal);
+            padding-bottom: 0.25rem;
+        }
+
+        .brand-p {
+            margin-bottom: 1.25rem;
+            color: var(--slate-gray);
+            font-size: 1.05rem;
+        }
+
+        .brand-p strong {
+            color: var(--jet-black);
+        }
+
+        /* Table of Contents / Tabs styling */
+        .legal-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--light-teal);
+            padding-bottom: 0.5rem;
+        }
+
+        .legal-tab-btn {
+            background: none;
+            border: none;
+            padding: 0.5rem 1rem;
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            color: var(--slate-gray);
+            cursor: pointer;
+            transition: color 0.2s ease, border-bottom 0.2s ease;
+            font-weight: 600;
+        }
+
+        .legal-tab-btn:hover, .legal-tab-btn.active {
+            color: var(--primary-accent);
+            border-bottom: 3px solid var(--primary-accent);
+            margin-bottom: -0.65rem;
+        }
+
+        .legal-section-block {
+            display: block;
+        }
+
+        .legal-list {
+            padding-left: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--slate-gray);
+        }
+
+        .legal-list li {
+            margin-bottom: 0.75rem;
+            line-height: 1.6;
+        }
+
+        .legal-list li strong {
+            color: var(--jet-black);
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 768px) {
+            .about-card {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.85rem;
+            }
+            .about-subtitle {
+                font-size: 1.1rem;
+                margin-bottom: 1.5rem;
+            }
+            .legal-tabs {
+                flex-direction: column;
+                gap: 0.25rem;
+            }
+            .legal-tab-btn {
+                text-align: left;
+                padding: 0.5rem 0;
+            }
+            .legal-tab-btn.active {
+                border-bottom: none;
+                border-left: 3px solid var(--primary-accent);
+                padding-left: 0.75rem;
+                margin-bottom: 0;
+            }
+        }
+    </style>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KTZ6B0KJB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1KTZ6B0KJB');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","xzay1e3gb6");
+    </script>
+</head>
+<body>
+
+    <!-- Header Partial (Consistent style) -->
+    <header class="main-header">
+        <div class="logo">
+            <a href="index.html" style="background: none; padding: 0; border: none; display: block;">
+                <img src="Swipht Green Logo.png" alt="Swipht Green Logo">
+            </a>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="solutions.html">OUR SOLUTIONS</a></li>
+                <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                <li><a href="gift-power.html">GIFT POWER</a></li>
+                <li><a href="about.html">ABOUT US</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <a href="index.html#calculator" class="btn btn-secondary">CALCULATE YOUR SAVINGS</a>
+        </div>
+    </header>
+
+    <main class="about-container">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Main Platform
+        </a>
+
+        <article class="about-card">
+            <!-- Section 1: Intro -->
+            <h1>Privacy & Terms</h1>
+            <div class="about-subtitle">How we protect your configuration data, secure our platform, and maintain operational transparency.</div>
+
+            <!-- Quick tabs to switch sections easily on desktop -->
+            <div class="legal-tabs">
+                <button class="legal-tab-btn active" onclick="scrollToSection('privacy-policy')">1. PRIVACY POLICY</button>
+                <button class="legal-tab-btn" onclick="scrollToSection('terms-of-service')">2. TERMS OF SERVICE</button>
+            </div>
+
+            <!-- PRIVACY POLICY CONTAINER -->
+            <div id="privacy-policy" class="legal-section-block">
+                <h3 class="about-section-heading">1. PRIVACY POLICY</h3>
+                <p class="brand-p">
+                    Last Updated: August 2026. At SwiphtGreen, we are committed to providing you with complete transparency—not just in our solar mathematical pricing, but in how we capture, manage, and protect your configuration and personal information. This Privacy Policy details our data practices across our interactive web applications and secure databases.
+                </p>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">A. Information We Collect & Sizing Diagnostics</h4>
+                <p class="brand-p">
+                    To design, calculate, and securely persist customized solar solutions for your home or operational workflow, we collect the following categories of information:
+                </p>
+                <ul class="legal-list">
+                    <li><strong>Account Profile & Contact Details:</strong> Name, email address, WhatsApp number, and physical installation addresses required to deliver hardware quotes, invoice notices, and calendar virtual site survey alerts.</li>
+                    <li><strong>Energy Load Metrics:</strong> Appliance lists, continuous operating baselines (Comfortable vs Lean nocturnal models), slider configurations, and custom accessory additions entered during active system sizing.</li>
+                    <li><strong>Survey & Consultation Data:</strong> Timeslots selected, connection links, and surveyor notes generated during our live Google Calendar-assisted site consultations.</li>
+                    <li><strong>Transaction Verification Files:</strong> Anonymized ledger transaction references, bank-issued transfer confirmation descriptions, and secure receipt image files uploaded for direct administrative order validation.</li>
+                </ul>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">B. Passwordless OTP Authentication Security</h4>
+                <p class="brand-p">
+                    In alignment with our structural security practices, SwiphtGreen employs a <strong>passwordless login mechanism</strong>. We do not store or collect passwords:
+                </p>
+                <ul class="legal-list">
+                    <li>User authentication is completed via secure, temporary 6-digit One-Time Passwords (OTPs) dispatched directly to your verified email address via the Brevo API and Zoho Gateway.</li>
+                    <li>Once an OTP is validated, a secure, browser-encrypted session cookie (valid for 30 days) is generated to preserve access to your Private Configuration Dashboard.</li>
+                    <li>Rate-limiting structures are strictly enforced on OTP endpoints (maximum of 3 attempts every 10 minutes) to prevent brute-force profiling.</li>
+                </ul>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">C. Data Security, Cloud Storage & Zero-Log Mandate</h4>
+                <p class="brand-p">
+                    All authenticated database profiles, saved configurations, and scheduled virtual technical survey listings are securely written and managed inside our persistent Google Cloud Firebase Firestore layer. Transferred transaction receipts are cached separately in secure Google Cloud Storage buckets. 
+                </p>
+                <p class="brand-p">
+                    We maintain a strict administrative policy: we do not rent, sell, or license your contact details or load metrics to third-party marketing services. Access to client data is strictly credential-gated, accessible only to authorized SwiphtGreen staff members (Admins, Surveyors, and Sales representatives) performing technical reviews and drafting tailored invoices.
+                </p>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">D. Cookies & Dynamic Telemetry Stream</h4>
+                <p class="brand-p">
+                    Our platform utilizes simple, essential cookies strictly for structural operations, including session token persistence. To monitor and optimize overall platform performance, we host standard, anonymized telemetry scripts for <strong>Google Analytics (GA4)</strong> and <strong>Microsoft Clarity</strong>. These services capture generic visitor pathways, device specifications, and page heatmaps to help our engineers refine slider mechanics, with all PII and sensitive numeric entries completely masked.
+                </p>
+            </div>
+
+            <!-- TERMS OF SERVICE CONTAINER -->
+            <div id="terms-of-service" class="legal-section-block" style="margin-top: 3rem;">
+                <h3 class="about-section-heading">2. TERMS OF SERVICE</h3>
+                <p class="brand-p">
+                    These Terms of Service govern your use of the SwiphtGreen website, savings calculator, interactive configuration portal, crowd-investment references, and professional virtual survey bookings. By accessing our platform, you acknowledge and agree to these rules.
+                </p>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">A. Mathematical Sizing Estimates vs. Field Audits</h4>
+                <p class="brand-p">
+                    Our solar savings metrics, annual power yield equations, and payback calculations are generated in real time using localized weather databases and standardized regional sun assumptions (4.5 Peak Sun Hours, 18% system losses, 82% equipment efficiency):
+                </p>
+                <ul class="legal-list">
+                    <li>The figures presented on the public calculator are preliminary mathematical projections, calculated from current catalog pricing referenced directly from our live administration spreadsheets.</li>
+                    <li>A preliminary estimate does not constitute a binding, immutable commercial contract. Ultimate system configuration, hardware counts, and pricing obligations are finalized only after a **Virtual Technical Site Survey** or a formal administrative engineering assessment.</li>
+                    <li>Authorized SwiphtGreen staff reserve the right to audit, modify, and adjust technical specs (such as inverter capacity matching and battery sizing) via our invoice tools to match real physical baseline requirements.</li>
+                </ul>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">B. Solar Crowd-Investment Guidelines</h4>
+                <p class="brand-p">
+                    Sponsors who engage with our Crowd-Investment modules (connecting capital to off-grid installations) agree that funding parameters, monthly profit shares, and asset depreciation timelines are governed by separate, legally detailed Project Subscription Agreements. Past performance data tracked across our deployments is illustrative of historical operational efficiency and does not guarantee future financial yields.
+                </p>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">C. Gift Power Philanthropy Sponsoring Rules</h4>
+                <p class="brand-p">
+                    Under our **Gift Power** framework, sponsors can fully fund solar setups dedicated to specific recipients, clinics, schools, or communities in Nigeria. Sponsoring payments represent one-time, non-recurring hardware capital and installation purchases. SwiphtGreen is solely responsible for sourcing, shipping, constructing, and validating the physical asset at the target location, as well as providing localized post-commissioning maintenance.
+                </p>
+
+                <h4 style="color: var(--jet-black); font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem;">D. Platform Limitations & User Account Safeguards</h4>
+                <p class="brand-p">
+                    Users agree to utilize our tools, endpoints, and portal listings solely for legitimate solar design and booking processes. Probing, scanning, or executing brute-force operations against our OTP authentication routes, webhook interfaces, or administrative sheets client databases is strictly prohibited and will result in the immediate lock of your active user session and potential notification to telecommunication gateways.
+                </p>
+            </div>
+
+            <!-- Contact/Support block -->
+            <div style="background-color: var(--light-teal); border: 1px solid var(--primary-accent); padding: 1.5rem; border-radius: 8px; font-size: 0.95rem; color: var(--jet-black); line-height: 1.5; margin-top: 3rem; text-align: center;">
+                <h4 style="font-family: var(--font-heading); color: var(--primary-accent); margin-top: 0; margin-bottom: 0.5rem;">Contact Our Compliance Team</h4>
+                <p style="margin-top: 0; margin-bottom: 1rem; font-size: 0.9rem; color: var(--slate-gray);">Have questions or feedback regarding our privacy practices, cookie configurations, or Terms of Service?</p>
+                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                    <a href="contact.html" style="color: var(--primary-accent); font-weight: 700; text-decoration: none;"><i class="fas fa-id-card"></i> Contact Us Page</a>
+                    <span style="color: var(--light-teal); font-weight: bold;">|</span>
+                    <a href="mailto:swiphtgreen@gmail.com" style="color: var(--primary-accent); font-weight: 700; text-decoration: none;"><i class="fas fa-envelope"></i> swiphtgreen@gmail.com</a>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer Partial -->
+    <footer style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; margin-top: 4rem; border-top: 1px solid #474848;">
+        <p>&copy; 2026 SwiphtGreen. All rights reserved.</p>
+    </footer>
+
+    <!-- Shared Navigation & Mobile Hamburger script -->
+    <script src="nav.js"></script>
+
+    <!-- Simple navigation scroll assist -->
+    <script>
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                
+                // Toggle active state on buttons
+                document.querySelectorAll('.legal-tab-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                // Find matching button and set active
+                event.currentTarget.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>

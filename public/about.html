@@ -145,7 +145,134 @@
             align-items: center;
             gap: 0.5rem;
         }
+
+        /* Stats Section Styling */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--light-teal);
+            border-radius: 8px;
+            padding: 1.5rem 1.25rem;
+            text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.04);
+        }
+
+        .stat-number {
+            font-family: var(--font-heading);
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--primary-accent);
+            margin-bottom: 0.25rem;
+            display: flex;
+            justify-content: center;
+            align-items: baseline;
+            gap: 0.15rem;
+        }
+
+        .stat-number-suffix {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--slate-gray);
+            opacity: 0.85;
+            transition: opacity 0.5s ease;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--slate-gray);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Team Section Styling */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .team-card {
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 1.75rem 1rem;
+            text-align: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .team-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.04);
+        }
+
+        .avatar-circle {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: var(--primary-accent);
+            color: #ffffff;
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1rem;
+            border: 3px solid var(--light-teal);
+            box-shadow: 0 2px 6px rgba(4, 159, 130, 0.1);
+        }
+
+        .team-name {
+            font-family: var(--font-heading);
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--jet-black);
+            margin-bottom: 0.25rem;
+        }
+
+        .team-role {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--slate-gray);
+            line-height: 1.4;
+        }
     </style>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KTZ6B0KJB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1KTZ6B0KJB');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","xzay1e3gb6");
+    </script>
 </head>
 <body>
 
@@ -158,7 +285,7 @@
         </div>
         <nav class="main-nav">
             <ul>
-                <li><a href="index.html">HOME</a></li>
+                <li><a href="solutions.html">OUR SOLUTIONS</a></li>
                 <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
                 <li><a href="gift-power.html">GIFT POWER</a></li>
                 <li><a href="about.html" class="active-nav">ABOUT US</a></li>
@@ -202,19 +329,213 @@
                 </div>
             </div>
 
+            <h3 class="about-section-heading">By The Numbers</h3>
+            <div class="stats-container" id="about-stats-section">
+                <!-- 200+ -->
+                <div class="stat-box" data-target="200" data-format="integer" data-append-plus="true" data-suffix="">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0</span><span class="stat-number-suffix"></span>
+                    </div>
+                    <div class="stat-label">Installations Completed</div>
+                </div>
+
+                <!-- 1.7 MVA -->
+                <div class="stat-box" data-target="1.7" data-format="decimal" data-append-plus="false" data-suffix=" MVA">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0.0</span><span class="stat-number-suffix"> MVA</span>
+                    </div>
+                    <div class="stat-label">Inverter Capacity Installed</div>
+                </div>
+
+                <!-- 1.5 MW -->
+                <div class="stat-box" data-target="1.5" data-format="decimal" data-append-plus="false" data-suffix=" MW">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0.0</span><span class="stat-number-suffix"> MW</span>
+                    </div>
+                    <div class="stat-label">Solar Capacity Installed</div>
+                </div>
+
+                <!-- 1.2 MWh -->
+                <div class="stat-box" data-target="1.2" data-format="decimal" data-append-plus="false" data-suffix=" MWh">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0.0</span><span class="stat-number-suffix"> MWh</span>
+                    </div>
+                    <div class="stat-label">Storage Capacity</div>
+                </div>
+
+                <!-- 6 Cities -->
+                <div class="stat-box" data-target="6" data-format="integer" data-append-plus="false" data-suffix=" Cities">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0</span><span class="stat-number-suffix"> Cities</span>
+                    </div>
+                    <div class="stat-label">Cities Served — Including Lagos & Abuja</div>
+                </div>
+
+                <!-- 900+ Days -->
+                <div class="stat-box" data-target="900" data-format="integer" data-append-plus="true" data-suffix=" Days">
+                    <div class="stat-number">
+                        <span class="stat-number-val">0</span><span class="stat-number-suffix"> Days</span>
+                    </div>
+                    <div class="stat-label">Days of Performance Data Collected</div>
+                </div>
+            </div>
+
             <h3 class="about-section-heading">Our Long-Term Goal</h3>
             <p class="brand-p">
                 Our vision is to accelerate the transition to sustainable energy across West Africa, enabling millions of homes to break free from diesel dependency, grid blackouts, and unstable tariffs. Together, we are Choosing Forward.
             </p>
+
+            <h3 class="about-section-heading">Meet the Team</h3>
+            <div class="team-grid">
+                <!-- Olakunle Williams -->
+                <div class="team-card">
+                    <div class="avatar-circle">OW</div>
+                    <div class="team-name">Olakunle Williams</div>
+                    <div class="team-role">Co-Owner & Chief Experience Officer (CXO)</div>
+                </div>
+
+                <!-- Grant Ogbonna -->
+                <div class="team-card">
+                    <div class="avatar-circle">GO</div>
+                    <div class="team-name">Grant Ogbonna</div>
+                    <div class="team-role">Co-Owner & Chief Logistics and Procurement Officer (CLPO)</div>
+                </div>
+
+                <!-- Oluwatobiloba Oladejo -->
+                <div class="team-card">
+                    <div class="avatar-circle">OO</div>
+                    <div class="team-name">Oluwatobiloba Oladejo</div>
+                    <div class="team-role">Chief Engineer</div>
+                </div>
+
+                <!-- Vivian Williams -->
+                <div class="team-card">
+                    <div class="avatar-circle">VW</div>
+                    <div class="team-name">Vivian Williams</div>
+                    <div class="team-role">Chief Financial Officer (CFO)</div>
+                </div>
+
+                <!-- Chigolum Maryrose -->
+                <div class="team-card">
+                    <div class="avatar-circle">CM</div>
+                    <div class="team-name">Chigolum Maryrose</div>
+                    <div class="team-role">Sales</div>
+                </div>
+
+                <!-- Okezi Ayoma -->
+                <div class="team-card">
+                    <div class="avatar-circle">OA</div>
+                    <div class="team-name">Okezi Ayoma</div>
+                    <div class="team-role">Head of Marketing</div>
+                </div>
+            </div>
         </article>
     </main>
 
     <!-- Footer Partial -->
     <footer style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; margin-top: 4rem; border-top: 1px solid #474848;">
-        <p>&copy; 2026 SwiphtGreen. All rights reserved.</p>
+        <p>&copy; 2026 SwiphtGreen. All rights reserved. &bull; <a href="privacy.html" style="color: #0afacd; text-decoration: none;">Privacy & Terms</a></p>
     </footer>
 
     <!-- Shared Navigation & Mobile Hamburger script -->
     <script src="nav.js"></script>
+
+    <!-- Statistics Scroll Trigger and Count-Up Animation -->
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const statsSection = document.getElementById('about-stats-section');
+        if (!statsSection) return;
+
+        const statBoxes = statsSection.querySelectorAll('.stat-box');
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // If reduced motion is preferred, render final values immediately and skip any animation
+        if (prefersReducedMotion) {
+            statBoxes.forEach(box => {
+                const valEl = box.querySelector('.stat-number-val');
+                const target = parseFloat(box.dataset.target);
+                const format = box.dataset.format;
+                const appendPlus = box.dataset.appendPlus === 'true';
+
+                if (format === 'decimal') {
+                    valEl.textContent = target.toFixed(1);
+                } else {
+                    valEl.textContent = target;
+                }
+
+                if (appendPlus) {
+                    valEl.textContent += '+';
+                }
+            });
+            return;
+        }
+
+        // Stats count-up animation function
+        function animateStat(box, delay) {
+            const valEl = box.querySelector('.stat-number-val');
+            const target = parseFloat(box.dataset.target);
+            const format = box.dataset.format;
+            const appendPlus = box.dataset.appendPlus === 'true';
+            const duration = 1800; // Animation duration in milliseconds
+
+            setTimeout(() => {
+                const startTime = performance.now();
+
+                function update(now) {
+                    const elapsed = now - startTime;
+                    let progress = Math.min(elapsed / duration, 1);
+
+                    // Cubic ease-out: fast start, slow finish
+                    const easeProgress = (--progress) * progress * progress + 1;
+                    const currentValue = easeProgress * target;
+
+                    if (format === 'decimal') {
+                        valEl.textContent = currentValue.toFixed(1);
+                    } else {
+                        valEl.textContent = Math.floor(currentValue);
+                    }
+
+                    if (progress < 1) {
+                        requestAnimationFrame(update);
+                    } else {
+                        // Ensure final values are perfectly accurate on completion
+                        if (format === 'decimal') {
+                            valEl.textContent = target.toFixed(1);
+                        } else {
+                            valEl.textContent = target;
+                        }
+                        if (appendPlus) {
+                            valEl.textContent += '+';
+                        }
+                    }
+                }
+
+                requestAnimationFrame(update);
+            }, delay);
+        }
+
+        // IntersectionObserver configuration (using robust 0.05 threshold)
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.05 // Trigger when 5% of the stats section is visible (solves screen scroll locks)
+        };
+
+        const observer = new IntersectionObserver((entries, self) => {
+            entries.forEach(entry => {
+                console.log('[STATS] observer fired', entry.isIntersecting, entry.intersectionRatio);
+                if (entry.isIntersecting) {
+                    statBoxes.forEach((box, index) => {
+                        const staggerDelay = index * 120; // 120ms staggered offset
+                        animateStat(box, staggerDelay);
+                    });
+                    self.unobserve(entry.target); // Execute only ONCE
+                }
+            });
+        }, observerOptions);
+
+        observer.observe(statsSection);
+    });
+    </script>
 </body>
 </html>

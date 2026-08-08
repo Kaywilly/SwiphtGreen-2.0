@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen - Get In Touch</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Get in touch with SwiphtGreen. Contact us directly via WhatsApp or email for smart energy tracking, solar sizing, custom projects, or system support.">
+    <meta name="keywords" content="SwiphtGreen contact, solar support Lagos, solar assistance Nigeria, contact solar engineers, email SwiphtGreen">
+    <link rel="canonical" href="https://swiphtgreen.com/contact.html" />
+
+    <!-- OpenGraph Social SEO Meta Tags -->
+    <meta property="og:title" content="SwiphtGreen - Get In Touch" />
+    <meta property="og:description" content="Reach our solar design and engineering team directly for quick answers, custom quotes, or solar support." />
+    <meta property="og:image" content="https://swiphtgreen.com/Swipht%20Green%20Logo.png" />
+    <meta property="og:url" content="https://swiphtgreen.com/contact.html" />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            background-color: var(--off-white);
+            color: var(--jet-black);
+            line-height: 1.75;
+            font-size: 1.05rem;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .main-header {
+            background-color: var(--jet-black);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 2.5rem;
+        }
+
+        .main-nav a {
+            color: #fafbfb !important;
+            transition: color 0.3s ease;
+        }
+
+        .main-nav a:hover, .main-nav .active-nav {
+            color: var(--primary-accent) !important;
+        }
+
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--primary-accent);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .back-link:hover {
+            transform: translateX(-4px);
+        }
+
+        .back-link i {
+            margin-right: 0.5rem;
+        }
+
+        .about-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 4px 20px rgba(4, 159, 130, 0.06);
+            margin-bottom: 4rem;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            font-size: 2.4rem;
+            line-height: 1.25;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .about-subtitle {
+            font-family: var(--font-heading);
+            color: var(--slate-gray);
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        .about-section-heading {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.4rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px dashed var(--light-teal);
+            padding-bottom: 0.25rem;
+        }
+
+        /* Contact Grid Layout */
+        .contact-methods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .contact-method-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.03);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .contact-method-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(4, 159, 130, 0.08);
+        }
+
+        /* Standout CTA styling for Calculator Card */
+        .contact-method-card.standout {
+            background-color: var(--light-teal);
+            border: 2px solid var(--primary-accent);
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.08);
+        }
+
+        .contact-icon-wrapper {
+            background-color: var(--light-teal);
+            color: var(--primary-accent);
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-bottom: 1.25rem;
+            transition: background-color 0.2s ease;
+        }
+
+        .contact-method-card.standout .contact-icon-wrapper {
+            background-color: #ffffff;
+            border: 1px solid var(--primary-accent);
+        }
+
+        .contact-method-card h3 {
+            font-family: var(--font-heading);
+            color: var(--jet-black);
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+        }
+
+        .contact-method-card p {
+            font-size: 0.95rem;
+            color: var(--slate-gray);
+            line-height: 1.5;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        /* 44x44px Minimum Tap Targets Enforced */
+        .contact-btn {
+            width: 100%;
+            min-height: 48px; /* Safe tap target */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            padding: 0.6rem 1.2rem;
+            gap: 0.5rem;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 768px) {
+            .about-card {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.85rem;
+            }
+            .about-subtitle {
+                font-size: 1.1rem;
+                margin-bottom: 1.5rem;
+            }
+            .contact-methods-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KTZ6B0KJB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1KTZ6B0KJB');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","xzay1e3gb6");
+    </script>
+</head>
+<body>
+
+    <!-- Header Partial (Consistent style) -->
+    <header class="main-header">
+        <div class="logo">
+            <a href="index.html" style="background: none; padding: 0; border: none; display: block;">
+                <img src="Swipht Green Logo.png" alt="Swipht Green Logo">
+            </a>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="solutions.html">OUR SOLUTIONS</a></li>
+                <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                <li><a href="gift-power.html">GIFT POWER</a></li>
+                <li><a href="about.html">ABOUT US</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <a href="index.html#calculator" class="btn btn-secondary">CALCULATE YOUR SAVINGS</a>
+        </div>
+    </header>
+
+    <main class="about-container">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Main Platform
+        </a>
+
+        <article class="about-card">
+            <!-- Section 1: Intro -->
+            <h1>Get In Touch</h1>
+            <div class="about-subtitle">Questions about a system, a project, or anything else? Reach us directly, or skip straight to your numbers.</div>
+
+            <p style="color: var(--slate-gray); margin-bottom: 2rem;">
+                Whether you are a homeowner seeking grid relief, a business looking to mitigate climbing diesel costs, or a sponsor looking to fund solar projects back home, we are here to provide clear, math-backed guidance.
+            </p>
+
+            <!-- Section 2: Contact Methods Grid -->
+            <div class="contact-methods-grid">
+                <!-- 1. WhatsApp Chat -->
+                <div class="contact-method-card">
+                    <div>
+                        <div class="contact-icon-wrapper" style="margin-left: auto; margin-right: auto;">
+                            <i class="fab fa-whatsapp"></i>
+                        </div>
+                        <h3>WhatsApp Chat</h3>
+                        <p>Chat with our solar design team instantly for quick answers, hardware questions, or custom advice.</p>
+                    </div>
+                    <a href="https://wa.me/2347015136648" target="_blank" class="contact-btn btn-primary">
+                        <i class="fab fa-whatsapp"></i> Chat on WhatsApp
+                    </a>
+                </div>
+
+                <!-- 2. Email Support -->
+                <div class="contact-method-card">
+                    <div>
+                        <div class="contact-icon-wrapper" style="margin-left: auto; margin-right: auto;">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <h3>Email Support</h3>
+                        <p>Send us a detailed inquiry regarding custom sizing, business proposals, or wholesale partnerships.</p>
+                    </div>
+                    <a href="mailto:swiphtgreen@gmail.com" class="contact-btn btn-primary">
+                        <i class="fas fa-envelope"></i> Send an Email
+                    </a>
+                </div>
+
+                <!-- 3. Sizing Calculator (Standout CTA) -->
+                <div class="contact-method-card standout">
+                    <div>
+                        <div class="contact-icon-wrapper" style="margin-left: auto; margin-right: auto;">
+                            <i class="fas fa-calculator"></i>
+                        </div>
+                        <h3>Interactive Sizing</h3>
+                        <p>Ready to get system specs and prices sized specifically to you? Run our live savings calculator now.</p>
+                    </div>
+                    <a href="index.html#calculator" class="contact-btn btn-primary">
+                        <i class="fas fa-calculator"></i> Run Sizing Calculator
+                    </a>
+                </div>
+            </div>
+
+            <!-- Notice regarding existing portal forms -->
+            <div style="background-color: var(--off-white); border-left: 4px solid var(--primary-accent); padding: 1.25rem; border-radius: 0 8px 8px 0; font-size: 0.9rem; color: var(--slate-gray); line-height: 1.5; margin-top: 2rem;">
+                <i class="fas fa-info-circle" style="color: var(--primary-accent); margin-right: 0.5rem;"></i>
+                <strong>Tip:</strong> If you are looking to book a professional virtual technical site survey or save your specific panel and inverter setups, you can register and save them directly inside our interactive <a href="configure.html" style="color: var(--primary-accent); font-weight: 600; text-decoration: none;">Configuration Portal</a>. Sponsors planning charity projects can submit detailed project descriptions through our dedicated <a href="gift-power.html" style="color: var(--primary-accent); font-weight: 600; text-decoration: none;">Gift Power section</a>.
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer Partial -->
+    <footer style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; margin-top: 4rem; border-top: 1px solid #474848;">
+        <p>&copy; 2026 SwiphtGreen. All rights reserved. &bull; <a href="privacy.html" style="color: #0afacd; text-decoration: none;">Privacy & Terms</a></p>
+    </footer>
+
+    <!-- Shared Navigation & Mobile Hamburger script -->
+    <script src="nav.js"></script>
+</body>
+</html>

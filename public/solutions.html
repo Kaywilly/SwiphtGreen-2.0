@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwiphtGreen - Our Solar Solutions</title>
+    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Discover SwiphtGreen's custom-engineered solar solutions for residential, commercial, and families abroad. Transparent pricing, load-matching sizing, and complete energy independence.">
+    <meta name="keywords" content="SwiphtGreen solutions, residential solar Nigeria, commercial solar, solar from abroad, solar systems Lagos, custom solar design">
+    <link rel="canonical" href="https://swiphtgreen.com/solutions.html" />
+
+    <!-- OpenGraph Social SEO Meta Tags -->
+    <meta property="og:title" content="SwiphtGreen - Solar Solutions Engineered Around You" />
+    <meta property="og:description" content="Explore custom solar systems sized exactly to your actual operational or household load with zero over-sizing." />
+    <meta property="og:image" content="https://swiphtgreen.com/Swipht%20Green%20Logo.png" />
+    <meta property="og:url" content="https://swiphtgreen.com/solutions.html" />
+    <meta property="og:type" content="website" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            background-color: var(--off-white);
+            color: var(--jet-black);
+            line-height: 1.75;
+            font-size: 1.05rem;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .main-header {
+            background-color: var(--jet-black);
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            margin-bottom: 2.5rem;
+        }
+
+        .main-nav a {
+            color: #fafbfb !important;
+            transition: color 0.3s ease;
+        }
+
+        .main-nav a:hover, .main-nav .active-nav {
+            color: var(--primary-accent) !important;
+        }
+
+        .about-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--primary-accent);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .back-link:hover {
+            transform: translateX(-4px);
+        }
+
+        .back-link i {
+            margin-right: 0.5rem;
+        }
+
+        .about-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 4px 20px rgba(4, 159, 130, 0.06);
+            margin-bottom: 4rem;
+        }
+
+        h1 {
+            color: var(--primary-accent);
+            font-size: 2.4rem;
+            line-height: 1.25;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .about-subtitle {
+            font-family: var(--font-heading);
+            color: var(--slate-gray);
+            font-size: 1.3rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        .about-section-heading {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.4rem;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px dashed var(--light-teal);
+            padding-bottom: 0.25rem;
+        }
+
+        .brand-p {
+            margin-bottom: 1.25rem;
+            color: var(--slate-gray);
+        }
+
+        /* Standout CTA Card Styling */
+        .cta-card {
+            background-color: var(--light-teal);
+            border: 2px solid var(--primary-accent);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 1.5rem;
+            margin-bottom: 2.5rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.08);
+        }
+
+        .cta-card h2 {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.6rem;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+        }
+
+        .cta-card p {
+            font-size: 1rem;
+            color: var(--slate-gray);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        /* Customer-Type Cards Grid Styling */
+        .solutions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .solution-card {
+            background-color: #ffffff;
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            padding: 2rem 1.5rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(4, 159, 130, 0.03);
+        }
+
+        .solution-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 18px rgba(4, 159, 130, 0.08);
+        }
+
+        .solution-card h4 {
+            font-family: var(--font-heading);
+            color: var(--primary-accent);
+            font-size: 1.3rem;
+            margin-top: 0;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .solution-card p {
+            font-size: 0.95rem;
+            color: var(--slate-gray);
+            line-height: 1.6;
+            margin-top: 0;
+            margin-bottom: 1.25rem;
+        }
+
+        .solution-card ul {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 1.75rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .solution-card li {
+            font-size: 0.9rem;
+            color: var(--slate-gray);
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            line-height: 1.4;
+            text-align: left;
+        }
+
+        .solution-card li i {
+            color: var(--primary-accent);
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+
+        /* Numbered Process List Styling */
+        .process-list {
+            margin-top: 1.5rem;
+            margin-bottom: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .process-step {
+            background-color: var(--off-white);
+            border: 1px solid var(--light-teal);
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1.25rem;
+            transition: transform 0.2s ease;
+        }
+
+        .process-step:hover {
+            transform: translateX(4px);
+        }
+
+        .step-number {
+            background-color: var(--primary-accent);
+            color: #ffffff;
+            font-family: var(--font-heading);
+            font-size: 1.15rem;
+            font-weight: 700;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            border: 2px solid var(--light-teal);
+            box-shadow: 0 2px 6px rgba(4, 159, 130, 0.15);
+        }
+
+        .step-details {
+            flex-grow: 1;
+            text-align: left;
+        }
+
+        .step-title {
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--jet-black);
+            margin-bottom: 0.25rem;
+        }
+
+        .step-text {
+            font-size: 0.9rem;
+            color: var(--slate-gray);
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        /* Cross Link Section Styling */
+        .cross-link-section {
+            border: 1px solid var(--light-teal);
+            border-radius: 12px;
+            background-color: var(--off-white);
+            padding: 1.75rem;
+            text-align: center;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .cross-link-text {
+            font-size: 0.95rem;
+            color: var(--slate-gray);
+            margin-bottom: 1.25rem;
+            line-height: 1.5;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 768px) {
+            .about-card {
+                padding: 1.5rem;
+            }
+            h1 {
+                font-size: 1.85rem;
+            }
+            .about-subtitle {
+                font-size: 1.1rem;
+                margin-bottom: 1.5rem;
+            }
+            .solutions-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KTZ6B0KJB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-1KTZ6B0KJB');
+    </script>
+
+    <!-- Microsoft Clarity -->
+    <script type="text/javascript">
+        (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+        })(window,document,"clarity","script","xzay1e3gb6");
+    </script>
+</head>
+<body>
+
+    <!-- Header Partial (Consistent style) -->
+    <header class="main-header">
+        <div class="logo">
+            <a href="index.html" style="background: none; padding: 0; border: none; display: block;">
+                <img src="Swipht Green Logo.png" alt="Swipht Green Logo">
+            </a>
+        </div>
+        <nav class="main-nav">
+            <ul>
+                <li><a href="solutions.html" class="active-nav">OUR SOLUTIONS</a></li>
+                <li><a href="how-it-works.html">ABOUT SOLAR</a></li>
+                <li><a href="gift-power.html">GIFT POWER</a></li>
+                <li><a href="about.html">ABOUT US</a></li>
+            </ul>
+        </nav>
+        <div class="header-actions">
+            <a href="index.html#calculator" class="btn btn-secondary">CALCULATE YOUR SAVINGS</a>
+        </div>
+    </header>
+
+    <main class="about-container">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Main Platform
+        </a>
+
+        <article class="about-card">
+            <!-- Section 1: Intro -->
+            <h1>Our Solutions</h1>
+            <div class="about-subtitle">Solar power engineered around who you are and how you use energy — not a generic package.</div>
+
+            <p class="brand-p">
+                At SwiphtGreen, we do not believe in rigid, pre-packaged solar kits that ignore your household's actual peak demands or operating timelines. Our approach marries custom technical sizing with complete, flat hardware pricing, ensuring you get exactly the system you need for long-term energy independence.
+            </p>
+
+            <!-- Section 2: Calculator CTA Block -->
+            <div class="cta-card">
+                <h2>See Your Numbers in Minutes</h2>
+                <p>
+                    Enter your appliances and usage, and get a real, sized-to-you solar quote instantly — panels, inverter, battery, and cost, calculated live from real market pricing.
+                </p>
+                <a href="index.html#calculator" class="btn btn-primary" style="text-decoration: none;">Calculate My Solar System</a>
+            </div>
+
+            <!-- Section 3: Customer-Type Cards Grid -->
+            <h3 class="about-section-heading">Tailored Solar Categories</h3>
+            <div class="solutions-grid">
+                <!-- a) Residential Solar -->
+                <div class="solution-card">
+                    <div>
+                        <h4><i class="fas fa-house-chimney"></i> Residential Solar</h4>
+                        <p>
+                            For homeowners tired of grid failures, generator fuel costs, and unpredictable tariffs. Every residential system starts with your actual appliance load — not a one-size-fits-all bundle — so you're paying for exactly the power you need, no more, no less.
+                        </p>
+                        <ul>
+                            <li><i class="fas fa-check-circle"></i> Entry-level systems starting at 4 panels, built to grow with you</li>
+                            <li><i class="fas fa-check-circle"></i> Full home independence setups for complete grid/generator freedom</li>
+                            <li><i class="fas fa-check-circle"></i> Flat, transparent hardware pricing — no hidden markups</li>
+                        </ul>
+                    </div>
+                    <a href="index.html#calculator" class="btn btn-primary" style="text-decoration: none; margin-top: auto;">Build My Home System</a>
+                </div>
+
+                <!-- b) Commercial & Business Solar -->
+                <div class="solution-card">
+                    <div>
+                        <h4><i class="fas fa-building-office"></i> Commercial & Business</h4>
+                        <p>
+                            For businesses where downtime costs money and diesel costs keep climbing. Commercial installations go through a full technical survey and custom proposal — sized to your real operational load, with an admin-reviewed engineering plan before any commitment.
+                        </p>
+                        <ul>
+                            <li><i class="fas fa-check-circle"></i> Custom system design following a site survey</li>
+                            <li><i class="fas fa-check-circle"></i> Sized for continuous operational uptime, not just peak-hour coverage</li>
+                            <li><i class="fas fa-check-circle"></i> End-to-end delivery: assessment → design → installation → commissioning</li>
+                        </ul>
+                    </div>
+                    <a href="configure.html" class="btn btn-primary" style="text-decoration: none; margin-top: auto;">Book a Commercial Survey</a>
+                </div>
+
+                <!-- c) Solar From Abroad -->
+                <div class="solution-card">
+                    <div>
+                        <h4><i class="fas fa-globe-africa"></i> Solar From Abroad</h4>
+                        <p>
+                            Sending money home to cover bills and generator fuel? Fund a solar system instead — a one-time investment that keeps the lights on for good, not a recurring expense that disappears every month. Pricing shown in USD equivalent so you know exactly what to send.
+                        </p>
+                        <ul>
+                            <li><i class="fas fa-check-circle"></i> See system costs in your currency (USD rate updated live)</li>
+                            <li><i class="fas fa-check-circle"></i> Gift power to family in Nigeria, sized to their actual home</li>
+                            <li><i class="fas fa-check-circle"></i> One transparent payment, lasting independence</li>
+                        </ul>
+                    </div>
+                    <a href="index.html#calculator" class="btn btn-primary" style="text-decoration: none; margin-top: auto;">See Solar in USD</a>
+                </div>
+            </div>
+
+            <!-- Section 4: Process List -->
+            <h3 class="about-section-heading">How Every SwiphtGreen System Gets Built</h3>
+            <div class="process-list">
+                <!-- Step 1 -->
+                <div class="process-step">
+                    <div class="step-number">1</div>
+                    <div class="step-details">
+                        <div class="step-title">Size It</div>
+                        <p class="step-text">Tell us your usage (or let our calculator estimate it), and get an instant, real-pricing estimate.</p>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="process-step">
+                    <div class="step-number">2</div>
+                    <div class="step-details">
+                        <div class="step-title">Survey It</div>
+                        <p class="step-text">For custom/commercial builds, our team conducts a technical site assessment.</p>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="process-step">
+                    <div class="step-number">3</div>
+                    <div class="step-details">
+                        <div class="step-title">Approve It</div>
+                        <p class="step-text">You review a fully itemized, transparent proposal before committing to anything.</p>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="process-step">
+                    <div class="step-number">4</div>
+                    <div class="step-details">
+                        <div class="step-title">Install It</div>
+                        <p class="step-text">Our engineering team handles delivery, installation, and commissioning.</p>
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="process-step">
+                    <div class="step-number">5</div>
+                    <div class="step-details">
+                        <div class="step-title">Own It</div>
+                        <p class="step-text">Receipt issued, system live, and you're off grid dependency for good.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 5: Gift Power Cross-Link -->
+            <div class="cross-link-section">
+                <div class="cross-link-text">
+                    Not ready to buy, but want to help someone else? Explore Gift Power — sponsor a solar installation for a community, clinic, or family that needs it.
+                </div>
+                <a href="gift-power.html" class="btn btn-outline" style="text-decoration: none; border-color: var(--primary-accent); color: var(--primary-accent); font-weight: 700;">Learn About Gift Power</a>
+            </div>
+        </article>
+    </main>
+
+    <!-- Footer Partial -->
+    <footer style="background-color: #131313; color: #fafbfb; padding: 2rem; text-align: center; font-size: 0.85rem; margin-top: 4rem; border-top: 1px solid #474848;">
+        <p>&copy; 2026 SwiphtGreen. All rights reserved. &bull; <a href="privacy.html" style="color: #0afacd; text-decoration: none;">Privacy & Terms</a></p>
+    </footer>
+
+    <!-- Shared Navigation & Mobile Hamburger script -->
+    <script src="nav.js"></script>
+</body>
+</html>
