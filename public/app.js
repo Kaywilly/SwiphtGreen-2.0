@@ -212,79 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     // Combine them
-                    let combinedHtml = `${sundownHtml}<br><br>${sunupHtml}${warningHtml ? `<br>${warningHtml}` : ''}`;
-
-                    // Generate AC Advisory Grid HTML
-                    if (profile.acAdvisory) {
-                        let acAdvisoryHtml = `
-                        <div style="margin-top: 1.5rem; border-top: 1px solid #0afacd; padding-top: 1rem;">
-                            <h5 style="margin: 0 0 0.75rem 0; color: #049f82; font-weight: bold; font-size: 0.95rem; display: flex; align-items: center; gap: 0.35rem;">
-                                <i class="fas fa-snowflake"></i> Overnight AC Advisor Breakdown
-                            </h5>
-                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                        `;
-
-                        let hasCaveats = false;
-                        let renderedAny = false;
-                        const acModels = ['1HP', '2HP', '3HP'];
-                        acModels.forEach(modelKey => {
-                            const acInfo = profile.acAdvisory[modelKey];
-                            if (!acInfo) return;
-
-                            // Skip insufficient models completely!
-                            if (acInfo.status === 'insufficient') return;
-
-                            renderedAny = true;
-                            let badgeColor = '';
-                            let badgeBg = '';
-                            let borderColor = '';
-
-                            if (acInfo.status === 'comfortable') {
-                                badgeColor = '#065f46';
-                                badgeBg = '#ecfdf5';
-                                borderColor = '#10b981';
-                            } else if (acInfo.status === 'caveats') {
-                                badgeColor = '#78350f';
-                                badgeBg = '#fef3c7';
-                                borderColor = '#f59e0b';
-                                hasCaveats = true;
-                            }
-
-                            acAdvisoryHtml += `
-                                <div style="background-color: #fafbfb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.75rem; border-left: 4px solid ${borderColor};">
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                                        <span style="font-weight: bold; color: #131313; font-size: 0.9rem;">${modelKey} Inverter AC</span>
-                                        <span style="display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 12px; color: ${badgeColor}; background-color: ${badgeBg}; border: 1px solid ${borderColor};">
-                                            ${acInfo.statusLabel}
-                                        </span>
-                                    </div>
-                                    <p style="margin: 0; font-size: 0.8rem; color: #474848; line-height: 1.4;">${acInfo.advice}</p>
-                                </div>
-                            `;
-                        });
-
-                        if (!renderedAny) {
-                            acAdvisoryHtml += `
-                                <div style="background-color: #fafbfb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.75rem 1rem; border-left: 4px solid #f87171;">
-                                    <span style="font-weight: bold; color: #131313; font-size: 0.9rem; display: block; margin-bottom: 0.35rem;"><i class="fas fa-lock" style="color: #ef4444;"></i> AC Support Locked</span>
-                                    <p style="margin: 0; font-size: 0.8rem; color: #474848; line-height: 1.4;">Running an air conditioner overnight requires larger storage and solar capacity. Add more battery modules to unlock AC runtime advice.</p>
-                                </div>
-                            `;
-                        }
-
-                        acAdvisoryHtml += `</div></div>`;
-
-                        if (hasCaveats) {
-                            acAdvisoryHtml += `
-                            <div style="margin-top: 1rem; padding: 0.75rem; border-left: 4px solid #049f82; background-color: #e6f9f5; color: #049f82; border-radius: 4px; font-size: 0.8rem; line-height: 1.4;">
-                                <strong style="display: block; margin-bottom: 0.15rem;"><i class="fas fa-tools"></i> Need Runtime Optimization?</strong>
-                                Because your AC capabilities require managed loads, we recommend requesting a virtual technical survey when you configure your design. Our team will perform a professional load audit to schedule your appliances and optimize your runtime performance.
-                            </div>
-                            `;
-                        }
-
-                        combinedHtml += acAdvisoryHtml;
-                    }
+                    const combinedHtml = `${sundownHtml}<br><br>${sunupHtml}${warningHtml ? `<br>${warningHtml}` : ''}`;
 
                     // Convert newlines to <br> for HTML rendering defensively
                     applianceText.innerHTML = combinedHtml.replace(/\r\n/g, '<br>').replace(/\n/g, '<br>').replace(/\r/g, '<br>');
@@ -353,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const getWeather = async (latitude, longitude) => {
         weatherIcon.className = 'fas fa-spinner fa-spin mr-2';
         try {
-            const response = await fetch(`/api/weather?latitude=${latitude}&longitude=${longitude}`);
+            const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=uv_index&current_weather=true`);
                 if (!response.ok) throw new Error(`Weather API responded with status ${response.status}`);
                 const data = await response.json();
                 const weatherCode = data.current_weather?.weathercode ?? null;

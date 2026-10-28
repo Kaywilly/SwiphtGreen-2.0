@@ -1,16 +1,26 @@
 node_modules
 .env
+.env*
 .git
 .gitignore
+.gcloudignore
 .gemini*
+config/gcs-key.json
+config/gcs-key.old.json
+config/*.json
+config/
+*key*.json
+*-key.json
+*.key.json
+gcloud-key.json
 tests
 screenshots
 Design Ideas
 README.md
-gcloud-key.json
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .DS_Store
 Thumbs.db
+desktop.ini

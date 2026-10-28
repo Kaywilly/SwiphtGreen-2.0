@@ -8,8 +8,15 @@ mockStore.json
 
 # Secrets and environment variables
 .env
+.env*
 config/gcs-key.json
+config/gcs-key.old.json
+config/*.json
 config/
+*key*.json
+*-key.json
+*.key.json
+gcloud-key.json
 
 # PDF Receipt and Invoice Test Outputs
 tests/test-receipt.pdf

@@ -27,8 +27,8 @@ const port = process.env.PORT || 3000;
 let db, storage, bucket;
 
 if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH && fs.existsSync(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH) && process.env.GCS_KEY_PATH && fs.existsSync(process.env.GCS_KEY_PATH)) {
-    // --- Production Initialization ---
-    console.log('Initializing Firebase and GCS...');
+    // --- Local / Key-based Initialization ---
+    console.log('Initializing Firebase and GCS with key files...');
     const serviceAccount = require(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH);
     initializeApp({
         credential: cert(serviceAccount)
@@ -39,7 +39,19 @@ if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH && fs.existsSync(process.env.F
         keyFilename: process.env.GCS_KEY_PATH,
         projectId: process.env.GCP_PROJECT_ID,
     });
-    bucket = storage.bucket('swiphtgreen-products');
+    bucket = storage.bucket(process.env.GCS_BUCKET_NAME || 'swiphtgreen-media');
+} else if (process.env.NODE_ENV === 'production' || process.env.K_SERVICE) {
+    // --- Cloud Run Production Initialization (Native ADC) ---
+    console.log('Initializing Firebase and GCS using Cloud Run Application Default Credentials...');
+    initializeApp({
+        projectId: process.env.GCP_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'swiphtgreen-prod'
+    });
+    db = getFirestore();
+
+    storage = new Storage({
+        projectId: process.env.GCP_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'swiphtgreen-prod'
+    });
+    bucket = storage.bucket(process.env.GCS_BUCKET_NAME || 'swiphtgreen-media');
 } else {
     // --- Development Mock Initialization ---
     console.warn('--- DEVELOPMENT MODE: Using mock database and storage. ---');

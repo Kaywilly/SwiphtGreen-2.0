@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SwiphtGreen - How the Calculation is Made</title>
-    <link rel="shortcut icon" href="Swipht Green Logo.png" type="image/png">
+    <link rel="shortcut icon" href="swiphtgreen-logo.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -244,12 +244,12 @@
     <!-- Global Header -->
     <header class="main-header">
         <div class="logo">
-            <a href="index.html"><img src="Swipht Green Logo.png" alt="Swipht Green Logo"></a>
+            <a href="index.html"><img src="swiphtgreen-logo.png" alt="Swipht Green Logo"></a>
         </div>
         <nav class="main-nav">
             <ul>
                 <li><a href="solutions.html">OUR SOLUTIONS</a></li>
-                <li><a href="how-it-works.html" class="active-nav">ABOUT SOLAR</a></li>
+                <li><a href="why-solar.html">WHY SOLAR?</a></li>
                 <li><a href="gift-power.html">GIFT POWER</a></li>
                 <li><a href="about.html">ABOUT US</a></li>
             </ul>
@@ -262,134 +262,29 @@
     <div class="container">
         <a href="index.html#calculator" class="back-link"><i class="fas fa-arrow-left"></i> Back to Calculator</a>
 
-        <article class="article-card">
-            <h1>Why the Lights Are Off: The Real Cost of Power in Nigeria</h1>
-            <div class="subtitle">A country that can't afford its own darkness</div>
-            <div class="author-byline">
-                <i class="fas fa-user-circle" style="color: var(--primary-accent); font-size: 1.25rem;"></i>
-                <span>By <strong>Olakunle Williams</strong>, Lead Energy Efficiency Analyst, Swipht Greenergy</span>
-            </div>
+                        <article class="article-card">
+            <h1>How SwiphtGreen Calculates Your Numbers</h1>
+            <div class="subtitle">We don't think a savings calculator should be a black box.</div>
 
-            <p>There's a quiet lie built into how most Nigerians talk about electricity: that the problem is <em>supply</em>. That if the grid just worked a little better, if a few more gas turbines came back online, the lights would stay on. The truth is worse than that. Even where supply exists, a growing number of Nigerian households simply cannot afford to use it — or the generator that fills its gaps — for more than a few hours a day. Darkness, for millions of people, isn't a technical failure anymore. It's a budget decision, made every single evening.</p>
+            <p>For the full context behind the real cost of power in Nigeria — fuel rates, grid reliability, and the generator burden — read <a href="why-solar.html">Why Solar?</a></p>
 
-            <p>This article lays out, with sources, exactly why — and what it actually costs to keep the lights on in Nigeria today.</p>
+            <h2>Step 1 — Annual power yield</h2>
+            <p>How much electricity your proposed system will actually generate in a year:</p>
+            <div class="formula-block">Annual Yield (kWh) = Panels × (Panel Wattage ÷ 1000) × Peak Sun Hours × 365 × System Efficiency</div>
+            <p>We use conservative peak sun hours and a realistic system efficiency factor that accounts for inverter losses, panel derating, and real-world conditions. That means the estimate is based on what your system is likely to produce, not manufacturer best-case numbers.</p>
 
-            <h2>What "Band A" actually promises — and what it doesn't deliver</h2>
+            <h2>Step 2 — Annual financial savings</h2>
+            <p>How much that generation is worth, based on what you would otherwise spend for the same energy:</p>
+            <div class="formula-block">Annual Savings (₦) = Annual Yield (kWh) × Effective Cost per kWh</div>
+            <p>We do not compare solely to the official grid tariff. Instead, we use a blended effective cost per kWh that reflects the real mix of reliable grid hours and generator-powered hours most households actually use.</p>
 
-            <p>In 2020, Nigeria's regulator introduced a system meant to tie what people pay to what they get: the Service-Based Tariff. Under it, customers are sorted into five bands, each with a promised minimum number of supply hours per day:</p>
+            <h2>Step 3 — System cost (CapEx)</h2>
+            <p>The total cost includes panels, inverter(s), battery storage sized to support roughly 55% of daily generation, and installation. We pull these values from our current pricing sheet rather than a fixed flat estimate.</p>
 
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Band</th>
-                            <th>Promised hours/day</th>
-                            <th>Approx. tariff</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><span class="bold-figure">A</span></td>
-                            <td>20 or more</td>
-                            <td>₦209.50–225/kWh</td>
-                        </tr>
-                        <tr>
-                            <td><span class="bold-figure">B</span></td>
-                            <td>16–19</td>
-                            <td>~₦180–200/kWh</td>
-                        </tr>
-                        <tr>
-                            <td><span class="bold-figure">C</span></td>
-                            <td>12–15</td>
-                            <td>~₦150–170/kWh</td>
-                        </tr>
-                        <tr>
-                            <td><span class="bold-figure">D</span></td>
-                            <td>8–11</td>
-                            <td>Lower tariff</td>
-                        </tr>
-                        <tr>
-                            <td><span class="bold-figure">E</span></td>
-                            <td>4–7</td>
-                            <td>Lowest tariff</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <p>On paper, that's a reasonable structure. In practice, even the customers paying the <strong>most</strong> for the <strong>most</strong> hours can't rely on it. In 2026 alone, Nigeria's regulator had to issue special compensation to Band A customers after entire feeders fell to under 18 hours of daily supply for weeks at a stretch — not because of one bad month, but because of structural gas-supply failures and infrastructure damage the regulator itself admitted were beyond anyone's control to fix quickly.</p>
-
-            <p>And Band A represents a small, privileged fraction of the country. Nationally, the picture is starker: independent estimates put Nigeria's <em>actual average</em> daily power supply at around four hours, with entire days regularly passing without any grid power at all in large parts of the country. One detailed study of feeders in a major southwestern city found residents without power for roughly 40% of the year — the equivalent of 160 full days in darkness, and getting worse year over year, not better.</p>
-
-            <p>So when we say "5 hours of power a day," we're not describing an unlucky outlier. We're describing something close to the median Nigerian experience.</p>
-
-            <h2>The generator tax nobody voted for</h2>
-
-            <p>When the grid fails, the generator takes over — and it isn't cheap. A standard small petrol generator burns somewhere between 0.8 and 1 litre of fuel per hour of use. At today's pump prices — averaging somewhere between ₦1,100 and ₦1,200 a litre depending on region — even modest, realistic usage adds up fast.</p>
-
-            <p>Consider a household that isn't running a generator all day, but simply enough to cover the essentials in the evening — lights, fans, a fridge, charging phones — for around <strong>3.5 hours a day</strong>. At current fuel prices, that comes to:</p>
-
-            <ul>
-                <li><strong>≈ ₦120,000 per month</strong></li>
-                <li><strong>≈ ₦1,440,000 per year</strong></li>
-            </ul>
-
-            <p>That's not the extreme scenario. Heavier users — households compensating for 8 to 12 hours of daily grid gap, which is common in many areas — are documented spending closer to <strong>₦360,000–480,000 a month</strong>, or well over ₦4 million a year, once you include routine servicing, oil changes, and part replacements that generators demand every few months.</p>
-
-            <p>Independent per-kWh analysis backs this up from a different angle entirely: petrol-generated electricity in Nigeria works out to roughly ₦421 per kilowatt-hour, and diesel-generated power to roughly ₦607 per kilowatt-hour — compared to Band A's ₦209.50/kWh grid rate. In other words, <strong>a Nigerian household running a generator is typically paying two to three times the country's highest official grid rate, for power that is by definition unreliable and temporary.</strong></p>
-
-            <h2>The income reality that makes this unbearable</h2>
-
-            <p>Here's the part that should reframe the entire conversation: this level of spending isn't a minor inconvenience for a comfortable household. For most Nigerians, it's a direct competitor with rent, school fees, and food.</p>
-
-            <p>Independent income surveys consistently show that only a small minority of Nigerians earn enough to absorb these costs painlessly. One market analysis found that only around 10% of Nigerians earn above ₦100,000 a month, and a mere 2.4% earn above ₦200,000. A separate 2025 consumer outlook survey put the number even more starkly: only about 5% of Nigerian earners bring home ₦500,000 or more a month, and less than half a percent clear ₦1 million.</p>
-
-            <p>Put plainly: <strong>earning above ₦250,000 a month already places a household in a thin slice near the top of Nigeria's income distribution — not the comfortable middle it might feel like.</strong> For that same household to then spend ₦120,000, or even ₦1,440,000 a year, just to keep the lights on for a few hours a day isn't a lifestyle expense. It's a structural drain that competes directly with everything else that money could be doing.</p>
-
-            <h2>You are already paying for the system you don't own</h2>
-
-            <p>This is the point that should reframe how solar gets pitched in Nigeria. The conversation isn't "can you afford solar?" It's "you are already paying for an equivalent — or worse — amount, every single month, and getting nothing permanent for it."</p>
-
-            <p>A household spending ₦120,000 a month on generator fuel has spent ₦1,440,000 in a year. That is money spent on a system that:</p>
-
-            <ul>
-                <li>Depreciates the moment it's bought</li>
-                <li>Requires constant, rising fuel input with no ceiling in sight</li>
-                <li>Breaks down and needs parts, oil, and servicing every few months</li>
-                <li>Delivers power for a few hours a day, at best</li>
-            </ul>
-
-            <p>Compare that to the same money directed toward a solar system: every naira builds toward something the household will still own in five, ten, twenty years — with a fuel cost of zero, once installed.</p>
-
-            <h2>What this means for a minimum solar setup</h2>
-
-            <p>This is why a modest system — even a starter setup of just a handful of solar panels — isn't a luxury upgrade. It's the smallest intervention that meaningfully interrupts a Nigerian household's single largest recurring, non-negotiable expense. Financed properly, a solar system's monthly repayment can land in the same range as — or below — what a household is already losing to fuel, except this time, the payments are building an asset instead of burning away in an exhaust pipe.</p>
-
-            <p>That's the case for solar in Nigeria today. Not "it would be nice to go green." But: <strong>you are already spending the money. The only question is whether you get to keep anything for it.</strong></p>
-
-            <h2>How SwiphtGreen calculates your numbers</h2>
-
-            <p>We don't think a savings calculator should be a black box, so here's exactly how ours works — the same formulas the tool runs behind the scenes.</p>
-
-            <p><strong>Step 1 — Annual power yield.</strong> How much electricity your proposed system will actually generate in a year:</p>
-
-            <div class="formula-block">Annual Yield (kWh) = Panels &times; (Panel Wattage &divide; 1000) &times; Peak Sun Hours &times; 365 &times; System Efficiency</div>
-
-            <p>We use a conservative peak sun hours figure and a realistic system efficiency factor (accounting for inverter losses, panel derating, and real-world conditions) rather than the manufacturer's best-case numbers — so the estimate you see is one we're confident your system will actually meet or beat, not a ceiling you'll fall short of.</p>
-
-            <p><strong>Step 2 — Annual financial savings.</strong> How much that generation is worth, based on what you'd otherwise spend to produce or buy that same power:</p>
-
-            <div class="formula-block">Annual Savings (₦) = Annual Yield (kWh) &times; Effective Cost per kWh</div>
-
-            <p>This is the step where the research above matters most. A calculator that only compares against the official grid tariff understates your real savings, because it assumes you're getting reliable, uninterrupted grid power — which, as shown above, most Nigerian households simply aren't. Our effective cost per kWh is built to reflect the real blended cost of keeping your lights on: a mix of whatever grid hours you actually receive, plus the generator hours most households run to cover the rest, priced at real fuel-cost-per-kWh rates.</p>
-
-            <p><strong>Step 3 — System cost (CapEx).</strong> The real, itemized cost of your hardware — panels, inverter(s) matched to your system's power draw, and batteries sized to store roughly 55% of your daily generation — plus installation, pulled live from our current pricing sheet rather than a flat estimate.</p>
-
-            <p><strong>Step 4 — Payback period.</strong> How long it takes for your cumulative savings to cover what you paid:</p>
-
-            <div class="formula-block">Payback Period (Years) = Total System Cost (₦) &divide; Annual Savings (₦)</div>
-
-            <p>Every one of these numbers is grounded in the sourced research in this article — real fuel prices, real generator consumption rates, real grid reliability data — updated regularly as conditions in Nigeria change, not fixed once and left stale.</p>
+            <h2>Step 4 — Payback period</h2>
+            <p>How long it takes for your savings to cover the system cost:</p>
+            <div class="formula-block">Payback Period (Years) = Total System Cost (₦) ÷ Annual Savings (₦)</div>
+            <p>Every number in the calculator is grounded in actual prices and performance assumptions that are updated as conditions in Nigeria change, not left stale.</p>
 
             <section class="sources-section">
                 <h3>Sources</h3>
@@ -443,3 +338,4 @@
     <script src="nav.js"></script>
 </body>
 </html>
+

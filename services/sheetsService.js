@@ -81,23 +81,23 @@ function getSheetsClient() {
     const keyPath = process.env.GCS_KEY_PATH;
     const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
 
-    if (!keyPath) {
-        throw new Error('Google Sheets service configuration error: process.env.GCS_KEY_PATH is not defined.');
-    }
-
-    if (!fs.existsSync(keyPath)) {
-        throw new Error(`Google Sheets service configuration error: Key file not found at "${keyPath}".`);
-    }
-
     if (!spreadsheetId) {
         throw new Error('Google Sheets service configuration error: process.env.GOOGLE_SPREADSHEET_ID is not defined.');
     }
 
     try {
-        const auth = new google.auth.GoogleAuth({
-            keyFile: keyPath,
-            scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-        });
+        let auth;
+        if (keyPath && fs.existsSync(keyPath)) {
+            auth = new google.auth.GoogleAuth({
+                keyFile: keyPath,
+                scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+            });
+        } else {
+            console.log('[SheetsService] Authenticating using Google Cloud Application Default Credentials (ADC)...');
+            auth = new google.auth.GoogleAuth({
+                scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+            });
+        }
 
         // Set explicit 8-second timeout to prevent API requests from hanging indefinitely
         sheetsClient = google.sheets({ version: 'v4', auth, timeout: 8000 });
