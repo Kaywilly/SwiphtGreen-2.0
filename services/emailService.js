@@ -315,6 +315,11 @@ async function generateInvoicePdf(details, customerName, email) {
 
             doc.font(fontReg).fontSize(8.5).fillColor('#474848');
             y += 16;
+            if (details.isDeal) {
+                doc.fillColor('#065f46').font(fontBold).text(`• Promotional Deal Bundle: "${details.dealName || 'Special Solar Bundle'}" (Subject to hardware availability and stock verification)`, 55, y);
+                y += 12;
+                doc.fillColor('#474848').font(fontReg);
+            }
             doc.text('• Direct bank transfer to the Kuda details above is required to initiate procurement and logistics.', 55, y);
             y += 12;
             doc.text('• Installation is typically completed within 3 to 5 business days after payment confirmation.', 55, y);
@@ -542,6 +547,19 @@ async function sendQuoteEmail(email, details, bookingInfo = null, customEmailMes
             
             ${emailGreetingAndBody}
             ${bookingBlock}
+            ${details.isDeal ? `
+            <div style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 14px 16px; border-radius: 6px; margin-bottom: 22px;">
+                <div style="font-weight: bold; color: #065f46; font-size: 1.05rem; margin-bottom: 4px;">
+                    🎉 Promotional Deal Bundle: ${details.dealName || 'Special Solar Deal'}
+                </div>
+                <div style="color: #047857; font-size: 0.9rem; margin-bottom: 6px;">
+                    ${details.notes || 'Pre-packaged high efficiency solar bundle reserved with promotional pricing.'}
+                </div>
+                <div style="font-size: 0.8rem; color: #64748b; font-style: italic;">
+                    * <strong>T&Cs Apply:</strong> ${details.termsNotice || 'Available strictly subject to hardware availability and stock verification.'}
+                </div>
+            </div>
+            ` : ''}
             
             <h3 style="color: #049f82; border-bottom: 1px solid #ddfdf7; padding-bottom: 5px; margin-top: 25px;">1. System Specifications</h3>
             <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
@@ -1390,6 +1408,7 @@ module.exports = {
     sendQuoteEmail,
     sendBookingConfirmationEmail,
     sendReceiptEmail,
+    generateInvoicePdf,
     generateReceiptPdf,
     sendInvestorPledgeEmail,
     sendInvestorApprovalEmail,

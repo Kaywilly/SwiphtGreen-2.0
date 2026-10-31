@@ -198,6 +198,96 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // --- Promotional Deals Helpers & State ---
+    window.activeDeal = null;
+
+    const updateDealStep4Labels = (isDeal, deal = null) => {
+        const elStep4Text = document.getElementById('step4-heading-text');
+        const elBtnSave = document.getElementById('btn-save-current-config');
+        const elName = document.getElementById('save-config-name');
+        const elNotes = document.getElementById('save-config-notes');
+
+        if (isDeal && deal) {
+            if (elStep4Text) elStep4Text.textContent = '4. Save Deal & Verify Email';
+            if (elBtnRequestOtp) elBtnRequestOtp.textContent = 'Email Me My Deal & Save Setup';
+            if (elBtnSave) elBtnSave.textContent = 'Save Deal Setup';
+            if (elName && !elName.value) elName.value = deal.deal_name;
+            if (elNotes && !elNotes.value) elNotes.value = deal.details || 'Promotional Deal Bundle. Available subject to hardware availability.';
+        } else {
+            if (elStep4Text) elStep4Text.textContent = '4. Save Quote & Verify Email';
+            if (elBtnRequestOtp) elBtnRequestOtp.textContent = 'Email Me My Quote & Save Setup';
+            if (elBtnSave) elBtnSave.textContent = 'Save Solar Setup';
+        }
+    };
+
+    const triggerCustomizationAlert = () => {
+        if (!window.activeDeal) return;
+        const dealName = window.activeDeal.deal_name;
+        window.activeDeal = null;
+        updateDealStep4Labels(false);
+
+        const elAlert = document.getElementById('deal-customization-alert');
+        const elAlertMsg = document.getElementById('deal-customization-alert-msg');
+        if (elAlert && elAlertMsg) {
+            elAlertMsg.innerHTML = `<strong>Note:</strong> Customizing hardware components removes the promotional bundle discount for "<strong>${dealName}</strong>". Your setup has reverted to standard custom pricing.`;
+            elAlert.style.display = 'block';
+            elAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            setTimeout(() => {
+                if (elAlert) elAlert.style.display = 'none';
+            }, 8000);
+        }
+    };
+
+    const checkAndApplyDealParam = async () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const dealParam = urlParams.get('deal');
+        if (!dealParam) return;
+
+        try {
+            const res = await fetch('/api/deals');
+            if (!res.ok) return;
+            const data = await res.json();
+            const deals = data.deals || [];
+            const cleanTarget = dealParam.trim().toLowerCase();
+            const matchingDeal = deals.find(d => 
+                d.deal_id.toLowerCase() === cleanTarget || 
+                d.deal_name.toLowerCase().includes(cleanTarget)
+            );
+
+            if (matchingDeal) {
+                console.log('[Deals] Applying promotional deal bundle:', matchingDeal);
+                window.activeDeal = matchingDeal;
+
+                state.panelCount = matchingDeal.panel_count;
+                state.panelWattage = matchingDeal.panel_wattage || 530;
+                state.inverterCount = 1;
+                state.inverterModel = matchingDeal.inverter_size || '5KVA';
+                state.battery5kwhCount = matchingDeal.battery_5kwh_count || 0;
+                state.battery15kwhCount = matchingDeal.battery_15kwh_count || 0;
+
+                // Sync counter UI numbers
+                if (elPanelsCount) elPanelsCount.textContent = state.panelCount;
+                if (elInverterCount) elInverterCount.textContent = state.inverterCount;
+                if (elBat5Count) elBat5Count.textContent = state.battery5kwhCount;
+                if (elBat15Count) elBat15Count.textContent = state.battery15kwhCount;
+
+                // Sync select dropdowns
+                if (elPanelWattageSelect) {
+                    const opt = Array.from(elPanelWattageSelect.options).find(o => parseInt(o.value, 10) === state.panelWattage);
+                    if (opt) elPanelWattageSelect.value = state.panelWattage;
+                }
+                if (elInverterKvaSelect) {
+                    const opt = Array.from(elInverterKvaSelect.options).find(o => o.value.toUpperCase() === state.inverterModel.toUpperCase());
+                    if (opt) elInverterKvaSelect.value = opt.value;
+                }
+
+                updateDealStep4Labels(true, matchingDeal);
+            }
+        } catch (err) {
+            console.error('[Deals] Error applying deal parameter:', err);
+        }
+    };
+
     // Safe stock lookup helper
     const getStockQty = (key) => {
         let item = pricingData[key];
@@ -461,12 +551,58 @@ document.addEventListener('DOMContentLoaded', () => {
             elSummaryServicePrice.textContent = `₦${Math.round(data.pricing.serviceChargeNgn).toLocaleString('en-NG')}`;
             
             const totalNgn = Math.round(data.pricing.totalCapExNgn);
-            elSummaryTotal.textContent = `₦${totalNgn.toLocaleString('en-NG')}`;
-
             const rate = data.pricing.usdRate;
-            if (rate) {
-                const totalUsd = Math.round(totalNgn / rate);
-                elSummaryTotalUsd.textContent = `(≈ $${totalUsd.toLocaleString('en-US')})`;
+
+            const elDealSummaryBanner = document.getElementById('deal-summary-banner');
+            const elDealBannerTitle = document.getElementById('deal-banner-title');
+            const elDealBannerDetails = document.getElementById('deal-banner-details');
+            const elDealOriginalPrice = document.getElementById('deal-original-price');
+            const elDealDiscountBadge = document.getElementById('deal-discount-badge');
+            const elDealTermsNote = document.getElementById('deal-terms-note');
+
+            if (window.activeDeal) {
+                const deal = window.activeDeal;
+                const standardNgn = totalNgn;
+                const dealNgn = deal.deal_price_ngn;
+                const discountNgn = Math.max(0, standardNgn - dealNgn);
+                const discountPercent = standardNgn > 0 ? Math.round((discountNgn / standardNgn) * 100) : 0;
+                const dealUsd = rate ? Math.round(dealNgn / rate) : Math.round(dealNgn / 1400);
+
+                if (elDealSummaryBanner) {
+                    elDealSummaryBanner.style.display = 'block';
+                    if (elDealBannerTitle) elDealBannerTitle.textContent = `Deal Applied: ${deal.deal_name}`;
+                    if (elDealBannerDetails) elDealBannerDetails.textContent = deal.details || 'Pre-packaged promotional solar bundle';
+                }
+
+                if (elDealOriginalPrice) {
+                    elDealOriginalPrice.style.display = 'block';
+                    elDealOriginalPrice.innerHTML = `Standard CapEx: <del>₦${standardNgn.toLocaleString('en-NG')}</del>`;
+                }
+
+                elSummaryTotal.textContent = `₦${dealNgn.toLocaleString('en-NG')}`;
+                if (elSummaryTotalUsd) {
+                    elSummaryTotalUsd.textContent = `(≈ $${dealUsd.toLocaleString('en-US')})`;
+                }
+
+                if (elDealDiscountBadge) {
+                    elDealDiscountBadge.style.display = 'block';
+                    elDealDiscountBadge.innerHTML = `<span class="metric-badge" style="background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;"><i class="fas fa-tags"></i> Save ${discountPercent}% (₦${discountNgn.toLocaleString('en-NG')} off)</span>`;
+                }
+
+                if (elDealTermsNote) {
+                    elDealTermsNote.style.display = 'block';
+                }
+            } else {
+                if (elDealSummaryBanner) elDealSummaryBanner.style.display = 'none';
+                if (elDealOriginalPrice) elDealOriginalPrice.style.display = 'none';
+                if (elDealDiscountBadge) elDealDiscountBadge.style.display = 'none';
+                if (elDealTermsNote) elDealTermsNote.style.display = 'none';
+
+                elSummaryTotal.textContent = `₦${totalNgn.toLocaleString('en-NG')}`;
+                if (rate) {
+                    const totalUsd = Math.round(totalNgn / rate);
+                    elSummaryTotalUsd.textContent = `(≈ $${totalUsd.toLocaleString('en-US')})`;
+                }
             }
 
             // Sync share links
@@ -574,6 +710,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const setupControls = () => {
         // Solar Panels
         elPanelsDec.addEventListener('click', () => {
+            triggerCustomizationAlert();
             if (state.panelCount > 4) {
                 state.panelCount--;
                 elPanelsStockWarning.style.display = 'none'; // Clear warning
@@ -581,6 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elPanelsInc.addEventListener('click', () => {
+            triggerCustomizationAlert();
             const maxStock = getStockQty(state.panelWattage.toString());
             if (state.panelCount >= maxStock) {
                 elPanelsStockWarning.textContent = `Only ${maxStock} units available in stock.`;
@@ -594,6 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elPanelWattageSelect.addEventListener('change', (e) => {
+            triggerCustomizationAlert();
             state.panelWattage = parseInt(e.target.value, 10);
             elPanelsStockWarning.style.display = 'none';
             // If current panelCount exceeds new wattage stock limit, pull it down to maximum available
@@ -608,6 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Inverter
         elInverterDec.addEventListener('click', () => {
+            triggerCustomizationAlert();
             if (state.inverterCount > 1) {
                 // Check if downgrade is safe
                 const pv_kWp = (state.panelCount * state.panelWattage) / 1000;
@@ -625,6 +765,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elInverterInc.addEventListener('click', () => {
+            triggerCustomizationAlert();
             const maxStock = getStockQty(state.inverterModel);
             if (state.inverterCount >= maxStock) {
                 elInvertersStockWarning.textContent = `Only ${maxStock} units available in stock.`;
@@ -638,6 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elInverterKvaSelect.addEventListener('change', (e) => {
+            triggerCustomizationAlert();
             state.inverterModel = e.target.value;
             elInvertersStockWarning.style.display = 'none';
             
@@ -653,6 +795,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Batteries 5kWh
         elBat5Dec.addEventListener('click', () => {
+            triggerCustomizationAlert();
             if (state.battery5kwhCount > 0) {
                 state.battery5kwhCount--;
                 elBat5StockWarning.style.display = 'none';
@@ -660,6 +803,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elBat5Inc.addEventListener('click', () => {
+            triggerCustomizationAlert();
             const maxStock = getStockQty('5KWH');
             if (state.battery5kwhCount >= maxStock) {
                 elBat5StockWarning.textContent = `Only ${maxStock} units available in stock.`;
@@ -682,6 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Batteries 15kWh
         elBat15Dec.addEventListener('click', () => {
+            triggerCustomizationAlert();
             if (state.battery15kwhCount > 0) {
                 state.battery15kwhCount--;
                 elBat15StockWarning.style.display = 'none';
@@ -689,6 +834,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
         elBat15Inc.addEventListener('click', () => {
+            triggerCustomizationAlert();
             const maxStock = getStockQty('15KWH');
             if (state.battery15kwhCount >= maxStock) {
                 elBat15StockWarning.textContent = `Only ${maxStock} units available in stock.`;
@@ -1411,6 +1557,45 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    // Shared Status Badges Label Map & Resolver
+    const STATUS_LABEL_MAP = {
+        'SAVED': 'Saved',
+        'SURVEY_REQUESTED': 'Survey Requested',
+        'PENDING_APPROVAL': 'Pending Approval',
+        'CONFIRMED': 'Confirmed',
+        'INVOICED': 'Invoiced',
+        'RECEIPT_ISSUED': 'Receipt Issued',
+        'DENIED': 'Denied'
+    };
+
+    const getStatusBadgeInfo = (rawStatus) => {
+        const raw = String(rawStatus || '').trim().toUpperCase();
+        let label = STATUS_LABEL_MAP[raw];
+        if (!label) {
+            // Fall back to title-cased version of any unknown status
+            label = raw.toLowerCase().split(/[_\s-]+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || 'Unknown';
+        }
+
+        let statusClass = 'status-submitted';
+        if (raw === 'CONFIRMED' || raw === 'RECEIPT_ISSUED') {
+            statusClass = 'status-confirmed';
+        } else if (raw === 'INVOICED') {
+            statusClass = 'status-invoiced';
+        } else if (raw === 'PENDING_APPROVAL') {
+            statusClass = 'status-pending';
+        } else if (raw === 'DENIED') {
+            statusClass = 'status-denied';
+        }
+
+        return { label, statusClass, raw };
+    };
+
+    window.STATUS_LABEL_MAP = STATUS_LABEL_MAP;
+    window.getStatusBadgeInfo = getStatusBadgeInfo;
+
+    const openLedgerRowKeys = new Set();
+    const openAdminConfigKeys = new Set();
+
     const renderAdminInvestorPortal = (data) => {
         const container = document.getElementById('admin-investors-list');
         if (!container) return;
@@ -1425,10 +1610,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         // 1. Pending Registrations Section
-        html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin-bottom: 1rem;"><i class="fas fa-id-card"></i> Pending Pledge Registrations</h3>`;
+        html += `<h3 style="grid-column: 1 / -1; width: 100%; font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin-bottom: 1rem;"><i class="fas fa-id-card"></i> Pending Pledge Registrations</h3>`;
         const pendingRegs = data.registrations.filter(r => String(r.Status || '').toLowerCase().trim() !== 'approved' && String(r.Status || '').toLowerCase().trim() !== 'confirmed');
         if (pendingRegs.length === 0) {
-            html += `<p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No pending onboarding pledge requests at this time.</p>`;
+            html += `<p style="grid-column: 1 / -1; width: 100%; color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No pending onboarding pledge requests at this time.</p>`;
         } else {
             pendingRegs.forEach(reg => {
                 const displayPledge = cleanNum(reg.Pledge || 0).toLocaleString('en-NG');
@@ -1453,38 +1638,86 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // 2. Verified Active Investment Ledger
-        html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-university"></i> Confirmed Investment Ledger</h3>`;
+        html += `<h3 style="grid-column: 1 / -1; width: 100%; font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-university"></i> Confirmed Investment Ledger</h3>`;
         if (data.breakdowns.length === 0) {
-            html += `<p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No active investment accounts found inside Investment_Brkdwn sheet tab.</p>`;
+            html += `<p style="grid-column: 1 / -1; width: 100%; color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No active investment accounts found inside Investment_Brkdwn sheet tab.</p>`;
         } else {
-            data.breakdowns.forEach(bkdwn => {
+            html += `<div class="list-row-container" role="list">`;
+            data.breakdowns.forEach((bkdwn, index) => {
+                const rowKey = bkdwn.id || bkdwn.docId || bkdwn._id || `inv-row-${index}`;
+                const isOpen = openLedgerRowKeys.has(rowKey);
                 const displayInvested = cleanNum(bkdwn.Invested || bkdwn.invested || 0).toLocaleString('en-NG');
                 const displayPledged = cleanNum(bkdwn.Pledged || bkdwn.pledged || 0).toLocaleString('en-NG');
+                const displayName = bkdwn.Name || 'Unnamed Investor';
+                const displayId = bkdwn.Inv_ID ? bkdwn.Inv_ID : '';
+                const profitShare = bkdwn.Profit_Share || '0%';
+                const email = bkdwn.Email || bkdwn.email || 'N/A';
+
                 html += `
-                    <div class="history-card" style="margin-bottom: 1rem;">
-                        <div class="history-card-header">
-                            <span class="date">ID: ${bkdwn.Inv_ID}</span>
-                            <span class="status status-confirmed">ACTIVE</span>
-                        </div>
-                        <div class="history-card-body">
-                            <div><strong>Investor Name:</strong> ${bkdwn.Name}</div>
-                            <div><strong>Email:</strong> ${bkdwn.Email || bkdwn.email}</div>
-                            <div><strong>Confirmed Invested:</strong> ₦${displayInvested}</div>
-                            <div><strong>Pledged Commitment:</strong> ₦${displayPledged}</div>
-                            <div><strong>Profit Share Portion:</strong> <span class="metric-badge" style="margin-top:0;">${bkdwn.Profit_Share || '0%'}</span></div>
-                        </div>
-                        <div class="history-card-actions" style="margin-top: 0.5rem;">
-                            <button class="btn btn-outline btn-payout-investor" data-id="${bkdwn.Inv_ID}" data-name="${bkdwn.Name}" data-email="${bkdwn.Email || bkdwn.email}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto; border-color: #16a34a; color: #16a34a; background: transparent;"><i class="fas fa-hand-holding-usd"></i> Issue Profit Payout</button>
+                    <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${rowKey}" role="listitem">
+                        <button type="button" 
+                                class="list-row-header" 
+                                id="ledger-header-${rowKey}" 
+                                aria-expanded="${isOpen ? 'true' : 'false'}" 
+                                aria-controls="ledger-body-${rowKey}"
+                                data-row-key="${rowKey}">
+                            <div class="list-row-content">
+                                <div class="list-row-line1">
+                                    ${displayId ? `<span class="list-row-id">${displayId}</span><span class="list-row-id-sep"> · </span>` : ''}
+                                    <span class="list-row-name">${displayName}</span>
+                                </div>
+                                <div class="list-row-line2">
+                                    <span class="list-row-amount">₦${displayInvested}</span>
+                                    <span class="metric-badge list-row-pill">${profitShare}</span>
+                                    <span class="status status-confirmed list-row-status">ACTIVE</span>
+                                </div>
+                            </div>
+                            <div class="list-row-chevron-wrapper">
+                                <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                            </div>
+                        </button>
+                        <div class="list-row-body" 
+                             id="ledger-body-${rowKey}" 
+                             role="region" 
+                             aria-labelledby="ledger-header-${rowKey}"
+                             aria-hidden="${isOpen ? 'false' : 'true'}">
+                            <div class="list-row-details">
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Investor Name:</span>
+                                    <span class="list-row-detail-value">${displayName}</span>
+                                </div>
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Email:</span>
+                                    <span class="list-row-detail-value">${email}</span>
+                                </div>
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Pledged Commitment:</span>
+                                    <span class="list-row-detail-value">₦${displayPledged}</span>
+                                </div>
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Investment ID:</span>
+                                    <span class="list-row-detail-value">${displayId || 'N/A'}</span>
+                                </div>
+                                ${bkdwn['Investment Name'] ? `
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Campaign:</span>
+                                    <span class="list-row-detail-value">${bkdwn['Investment Name']}</span>
+                                </div>` : ''}
+                            </div>
+                            <div class="list-row-actions">
+                                <button type="button" class="btn btn-outline btn-payout-investor" data-id="${bkdwn.Inv_ID || ''}" data-name="${bkdwn.Name || ''}" data-email="${bkdwn.Email || bkdwn.email || ''}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto; border-color: #16a34a; color: #16a34a; background: transparent;"><i class="fas fa-hand-holding-usd"></i> Issue Profit Payout</button>
+                            </div>
                         </div>
                     </div>
                 `;
             });
+            html += `</div>`;
         }
 
         // 3. Historical Payout Transactions
-        html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-file-invoice-dollar"></i> Chronological Payout Log</h3>`;
+        html += `<h3 style="grid-column: 1 / -1; width: 100%; font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-file-invoice-dollar"></i> Chronological Payout Log</h3>`;
         if (data.payouts.length === 0) {
-            html += `<p style="color: var(--muted); font-size: 0.9rem;">No profit or yield payout disbursements logged inside Payout sheet tab.</p>`;
+            html += `<p style="grid-column: 1 / -1; width: 100%; color: var(--muted); font-size: 0.9rem;">No profit or yield payout disbursements logged inside Payout sheet tab.</p>`;
         } else {
             data.payouts.forEach(pay => {
                 const displayAmt = cleanNum(pay.Amount || 0).toLocaleString('en-NG');
@@ -1505,6 +1738,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         container.innerHTML = html;
+
+        // Wire up accordion toggle on list-row-header
+        container.querySelectorAll('.list-row-header').forEach(btn => {
+            const toggle = () => {
+                const rowKey = btn.getAttribute('data-row-key');
+                const row = document.getElementById(`list-row-${rowKey}`);
+                const body = document.getElementById(`ledger-body-${rowKey}`);
+                if (!row || !body) return;
+                const willOpen = !row.classList.contains('is-open');
+                row.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+                if (willOpen) {
+                    openLedgerRowKeys.add(rowKey);
+                } else {
+                    openLedgerRowKeys.delete(rowKey);
+                }
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggle();
+            });
+
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
+        });
 
         // Add Event Listeners for actions
         container.querySelectorAll('.btn-approve-investor').forEach(btn => {
@@ -1571,6 +1835,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     };
+
+    window.renderAdminInvestorPortal = renderAdminInvestorPortal;
 
     const loadAdminInvestorLists = async () => {
         try {
@@ -2567,71 +2833,188 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        listContainer.innerHTML = '';
-        configs.forEach(cfg => {
-            const card = document.createElement('div');
-            card.className = 'history-card';
+        let html = '<div class="list-row-container" role="list">';
+        configs.forEach((cfg, index) => {
+            const rowKey = cfg.configId || cfg.id || `cfg-${index}`;
+            const isOpen = openAdminConfigKeys.has(rowKey);
 
-            const formattedDate = new Date(cfg.createdAt).toLocaleDateString('en-US', {
-                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-            });
+            const clientName = (cfg.customerName || '').trim() || (cfg.customerEmail || 'Unnamed Client');
+            let formattedDate = '';
+            if (cfg.createdAt) {
+                const d = new Date(cfg.createdAt);
+                if (!isNaN(d.getTime())) {
+                    formattedDate = d.toLocaleDateString('en-US', {
+                        month: 'short', day: 'numeric', year: 'numeric'
+                    });
+                }
+            }
 
-            let statusClass = 'status-submitted';
-            if (cfg.status === 'CONFIRMED' || cfg.status === 'RECEIPT_ISSUED') statusClass = 'status-confirmed';
-            if (cfg.status === 'INVOICED') statusClass = 'status-invoiced';
+            const totalNgn = Math.round((cfg.pricing && cfg.pricing.totalCapExNgn) || 0);
+            const displayTotal = totalNgn > 0 ? `₦${totalNgn.toLocaleString('en-NG')}` : '₦0';
 
-            const clientDisplayName = cfg.customerName ? `${cfg.customerName} (${cfg.customerEmail})` : cfg.customerEmail;
+            const { label: statusLabel, statusClass } = getStatusBadgeInfo(cfg.status);
 
-            // Surcharge collaborative notes widget
+            const canEditNotes = state.currentUser && (
+                state.currentUser.role === 'ADMIN' || 
+                state.currentUser.role === 'SURVEYOR' || 
+                state.currentUser.role === 'SALES'
+            );
+
+            // Surcharge collaborative notes widget inset
             const notesWidgetHtml = `
-                <div style="margin-top: 0.75rem; background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem; border-radius: 6px; font-size: 0.8rem; line-height: 1.4;">
-                    <div style="font-weight: 700; color: #474848; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-sticky-note" style="color: var(--primary);"></i> Collaborative Auditing Notes</div>
-                    <div style="margin-bottom: 0.25rem;"><strong>Client/Design Notes:</strong> <span style="font-style: italic;">"${cfg.notes || 'No design notes.'}"</span></div>
-                    <div style="margin-bottom: 0.25rem;"><strong>Admin Receipt Notes:</strong> <span style="font-style: italic;">"${(cfg.receiptDetails && cfg.receiptDetails.notes) || 'No receipt notes.'}"</span></div>
-                    <div style="margin-bottom: 0.35rem;"><strong>Surveyor/Sales Comments:</strong> <span style="font-style: italic;">"${cfg.surveyorNotes || 'No comments yet.'}"</span></div>
-                    
-                    ${(state.currentUser && (state.currentUser.role === 'ADMIN' || state.currentUser.role === 'SURVEYOR' || state.currentUser.role === 'SALES')) ? `
-                        <div style="display: flex; gap: 0.35rem; margin-top: 0.5rem; align-items: center;">
-                            <input type="text" class="form-input note-input-${cfg.configId}" placeholder="Append surveyor/sales comment..." style="padding: 0.25rem 0.5rem; font-size: 0.75rem; height: auto; flex: 1; border-radius: 4px;">
-                            <button class="btn btn-primary btn-save-surveyor-note" data-id="${cfg.configId}" style="width: auto; padding: 0.25rem 0.75rem; font-size: 0.75rem; height: auto; background-color: var(--primary);"><i class="fas fa-save"></i> Save Comment</button>
+                <div class="audit-notes-inset">
+                    <div class="audit-notes-title">
+                        <i class="fas fa-sticky-note" style="color: var(--primary-accent, #049f82);"></i> Collaborative Auditing Notes
+                    </div>
+                    <div class="audit-notes-row">
+                        <span class="audit-notes-label">Client/Design Notes:</span>
+                        <span class="audit-notes-content">"${cfg.notes || 'No design notes.'}"</span>
+                    </div>
+                    <div class="audit-notes-row">
+                        <span class="audit-notes-label">Admin Receipt Notes:</span>
+                        <span class="audit-notes-content">"${(cfg.receiptDetails && cfg.receiptDetails.notes) || 'No receipt notes.'}"</span>
+                    </div>
+                    <div class="audit-notes-row">
+                        <span class="audit-notes-label">Surveyor/Sales Comments:</span>
+                        <span class="audit-notes-content">"${cfg.surveyorNotes || 'No comments yet.'}"</span>
+                    </div>
+                    ${canEditNotes ? `
+                        <div class="audit-notes-form">
+                            <textarea class="form-input note-input-${cfg.configId}" rows="2" placeholder="Append surveyor/sales comment..."></textarea>
+                            <button type="button" class="btn btn-primary btn-save-surveyor-note" data-id="${cfg.configId}">
+                                <i class="fas fa-save"></i> Save Comment
+                            </button>
                         </div>
                     ` : ''}
                 </div>
             `;
 
             let actionButtons = `
-                <button class="btn btn-outline btn-edit-invoice" data-id="${cfg.configId}" data-config='${JSON.stringify(cfg)}' style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-file-invoice-dollar"></i> Edit & Send Invoice</button>
+                <button type="button" class="btn btn-outline btn-edit-invoice" data-id="${cfg.configId}" data-config='${JSON.stringify(cfg)}'>
+                    <i class="fas fa-file-invoice-dollar"></i> Edit & Send Invoice
+                </button>
             `;
             if (cfg.status === 'INVOICED' && state.currentUser && state.currentUser.role === 'ADMIN') {
                 actionButtons += `
-                    <button class="btn btn-primary btn-issue-receipt" data-id="${cfg.configId}" data-email="${cfg.customerEmail}" data-amount="${cfg.pricing.totalCapExNgn}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto; background-color: var(--primary);"><i class="fas fa-receipt"></i> Issue Receipt</button>
+                    <button type="button" class="btn btn-primary btn-issue-receipt" data-id="${cfg.configId}" data-email="${cfg.customerEmail}" data-amount="${cfg.pricing ? cfg.pricing.totalCapExNgn : 0}">
+                        <i class="fas fa-receipt"></i> Issue Receipt
+                    </button>
                 `;
             }
 
             if (cfg.invoiceEmailSent === false || cfg.receiptEmailSent === false) {
                 actionButtons += `
-                    <button class="btn btn-secondary btn-resend-email" data-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto; color: #dc2626; border-color: #dc2626; display: inline-flex; align-items: center; gap: 0.25rem;"><i class="fas fa-paper-plane"></i> Resend Email Failures</button>
+                    <button type="button" class="btn btn-secondary btn-resend-email" data-id="${cfg.configId}" style="color: #dc2626; border-color: #dc2626;">
+                        <i class="fas fa-paper-plane"></i> Resend Email Failures
+                    </button>
                 `;
             }
 
-            card.innerHTML = `
-                <div class="history-card-header">
-                    <span class="date">${formattedDate} (ID: ${cfg.configId})</span>
-                    <span class="status ${statusClass}">${cfg.status}</span>
-                </div>
-                <div class="history-card-body">
-                    <div><strong>Client:</strong> ${clientDisplayName}</div>
-                    <div><strong>Phone Number:</strong> ${cfg.customerPhone || 'N/A'}</div>
-                    <div><strong>Specs:</strong> ${cfg.specs.panelCount} x ${cfg.specs.panelWattage}W Panel | ${cfg.specs.inverterCount} x ${cfg.specs.inverterModel} Inverter</div>
-                    <div><strong>Batteries:</strong> 5kWh Count: ${cfg.specs.battery5kwhCount || 0} | 15kWh Count: ${cfg.specs.battery15kwhCount || 0}</div>
-                    <div style="font-weight: 600; color: var(--primary);">Total Investment: ₦${Math.round(cfg.pricing.totalCapExNgn).toLocaleString('en-NG')}</div>
-                    ${notesWidgetHtml}
-                </div>
-                <div class="history-card-actions">
-                    ${actionButtons}
+            if (cfg.surveyAppointment && cfg.status === 'PENDING_APPROVAL') {
+                actionButtons += `
+                    <button type="button" class="btn btn-primary btn-approve-survey" data-config-id="${cfg.configId}">
+                        <i class="fas fa-calendar-check"></i> Approve Survey
+                    </button>
+                `;
+            }
+
+            html += `
+                <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${rowKey}" role="listitem">
+                    <button type="button" 
+                            class="list-row-header two-line-header" 
+                            id="config-header-${rowKey}" 
+                            aria-expanded="${isOpen ? 'true' : 'false'}" 
+                            aria-controls="config-body-${rowKey}"
+                            data-row-key="${rowKey}">
+                        <div class="list-row-content">
+                            <div class="list-row-line1">
+                                <span class="list-row-client">${clientName}</span>
+                                ${formattedDate ? `<span class="list-row-date">· ${formattedDate}</span>` : ''}
+                            </div>
+                            <div class="list-row-line2">
+                                <span class="list-row-amount"><span class="list-row-amount-label">Total Investment: </span>${displayTotal}</span>
+                                <span class="status ${statusClass}">${statusLabel}</span>
+                            </div>
+                        </div>
+                        <div class="list-row-chevron-wrapper">
+                            <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                        </div>
+                    </button>
+                    <div class="list-row-body" 
+                         id="config-body-${rowKey}" 
+                         role="region" 
+                         aria-labelledby="config-header-${rowKey}"
+                         aria-hidden="${isOpen ? 'false' : 'true'}">
+                        <div class="list-row-details">
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Config ID:</span>
+                                <span class="list-row-detail-value config-id-value">${cfg.configId || rowKey}</span>
+                            </div>
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Client Email:</span>
+                                <span class="list-row-detail-value">${cfg.customerEmail || 'N/A'}</span>
+                            </div>
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Phone:</span>
+                                <span class="list-row-detail-value">${cfg.customerPhone || 'N/A'}</span>
+                            </div>
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Specs:</span>
+                                <span class="list-row-detail-value">${cfg.specs ? `${cfg.specs.panelCount} x ${cfg.specs.panelWattage}W Panel | ${cfg.specs.inverterCount} x ${cfg.specs.inverterModel} Inverter` : 'N/A'}</span>
+                            </div>
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Batteries:</span>
+                                <span class="list-row-detail-value">${cfg.specs ? `5kWh Count: ${cfg.specs.battery5kwhCount || 0} | 15kWh Count: ${cfg.specs.battery15kwhCount || 0} (${((cfg.specs.battery5kwhCount || 0) * 5) + ((cfg.specs.battery15kwhCount || 0) * 15)} kWh total)` : 'N/A'}</span>
+                            </div>
+                            ${cfg.customerName ? `
+                            <div class="list-row-detail-item">
+                                <span class="list-row-detail-label">Client Name:</span>
+                                <span class="list-row-detail-value">${cfg.customerName}</span>
+                            </div>` : ''}
+                        </div>
+
+                        ${notesWidgetHtml}
+
+                        <div class="list-row-actions config-actions">
+                            ${actionButtons}
+                        </div>
+                    </div>
                 </div>
             `;
-            listContainer.appendChild(card);
+        });
+        html += '</div>';
+
+        listContainer.innerHTML = html;
+
+        // Wire up accordion toggle on list-row-header
+        listContainer.querySelectorAll('.list-row-header').forEach(btn => {
+            const toggle = () => {
+                const rowKey = btn.getAttribute('data-row-key');
+                const row = document.getElementById(`list-row-${rowKey}`);
+                const body = document.getElementById(`config-body-${rowKey}`);
+                if (!row || !body) return;
+                const willOpen = !row.classList.contains('is-open');
+                row.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+                if (willOpen) {
+                    openAdminConfigKeys.add(rowKey);
+                } else {
+                    openAdminConfigKeys.delete(rowKey);
+                }
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggle();
+            });
+
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
         });
 
         // Add event listeners to Save Comment buttons
@@ -2712,7 +3095,35 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+
+        // Add event listeners to Approve Survey buttons
+        listContainer.querySelectorAll('.btn-approve-survey').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const configId = btn.getAttribute('data-config-id');
+                btn.disabled = true;
+                btn.textContent = 'Approving...';
+                try {
+                    const response = await adminFetch('/api/admin/configs/approve-survey', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ configId })
+                    });
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Failed to approve survey.');
+                    await loadAdminPortal();
+                    alert('Survey request approved and invite sent!');
+                } catch (err) {
+                    alert('Error approving survey: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Approve Survey';
+                }
+            });
+        });
     };
+
+    window.renderAdminConfigsList = renderAdminConfigsList;
 
     const renderAdminApprovalsList = (configs) => {
         const listContainer = document.getElementById('admin-approvals-list');
@@ -3184,7 +3595,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const btnSave = document.getElementById('btn-save-current-config');
         btnSave.disabled = true;
-        btnSave.textContent = 'Saving Setup...';
+        btnSave.textContent = window.activeDeal ? 'Saving Deal...' : 'Saving Setup...';
+
+        const isDealActive = Boolean(window.activeDeal);
+        const activeDealObj = window.activeDeal;
+        const pricingToSave = { ...state.calculatedResult.pricing };
+        if (isDealActive && activeDealObj) {
+            pricingToSave.originalCapExNgn = pricingToSave.totalCapExNgn;
+            pricingToSave.totalCapExNgn = activeDealObj.deal_price_ngn;
+            pricingToSave.isDeal = true;
+            pricingToSave.dealName = activeDealObj.deal_name;
+        }
 
         try {
             const response = await fetch('/api/configs/save', {
@@ -3199,10 +3620,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         battery5kwhCount: state.battery5kwhCount,
                         battery15kwhCount: state.battery15kwhCount
                     },
-                    pricing: state.calculatedResult.pricing,
+                    pricing: pricingToSave,
                     systemMetrics: state.calculatedResult.systemMetrics,
                     configName,
-                    notes
+                    notes,
+                    isDeal: isDealActive,
+                    dealId: activeDealObj ? activeDealObj.deal_id : null,
+                    dealName: activeDealObj ? activeDealObj.deal_name : null,
+                    dealPriceNgn: activeDealObj ? activeDealObj.deal_price_ngn : null,
+                    dealPriceUsd: activeDealObj ? activeDealObj.deal_price_usd : null,
+                    originalPriceNgn: state.calculatedResult.pricing.totalCapExNgn,
+                    termsNotice: "Deal pricing is available subject to hardware availability and stock verification."
                 })
             });
 
@@ -3212,7 +3640,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Update instructions text to confirm successful save
             const elSavePrompt = document.getElementById('save-prompt-instructions');
             if (elSavePrompt) {
-                elSavePrompt.innerHTML = '<span style="color: #049f82; font-weight: 700;"><i class="fas fa-check-circle"></i> Saved Safely!</span> Your solar design has been named, saved safely under your account profile, and your official quote PDF has been sent to your inbox successfully! You can come back and edit it anytime.';
+                elSavePrompt.innerHTML = `<span style="color: #049f82; font-weight: 700;"><i class="fas fa-check-circle"></i> ${isDealActive ? 'Deal Saved Safely!' : 'Saved Safely!'}</span> Your solar design has been named, saved safely under your account profile, and your official quote PDF has been sent to your inbox successfully! You can come back and edit it anytime.`;
             }
 
             // Instead of an alert, show the survey prompt modal
@@ -3229,7 +3657,7 @@ document.addEventListener('DOMContentLoaded', () => {
             alert('Error saving configuration: ' + err.message);
         } finally {
             btnSave.disabled = false;
-            btnSave.textContent = 'Save Solar Setup';
+            btnSave.textContent = window.activeDeal ? 'Save Deal Setup' : 'Save Solar Setup';
         }
     };
 
@@ -3870,7 +4298,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setBookingDateConstraints();
     
     // Sequence loadConfig to get dynamic catalog inventory first, then trigger custom calculations
-    loadConfig().then(() => {
+    loadConfig().then(async () => {
+        await checkAndApplyDealParam();
         recalculateCustom();
     });
     

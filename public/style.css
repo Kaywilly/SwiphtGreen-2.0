@@ -1138,3 +1138,653 @@ p, h1, h2, h3, h4, h5, h6, span, label, div, a, li, td, th, textarea, input {
         padding: 1rem !important;
     }
 }
+
+/* ==========================================================================
+   Reusable Component: List-Row Accordion (.list-row)
+   ========================================================================== */
+
+/* Full-width container ensuring list rows stack vertically in a single column */
+.list-row-container {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    margin-bottom: 2rem;
+}
+
+#admin-investors-list > h3,
+#admin-investors-list > p,
+#admin-investors-list > .list-row-container {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+}
+
+/* Individual full-width thin rectangle per record (about 52px tall collapsed) */
+.list-row {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 6px;
+    box-shadow: none !important;
+    overflow: hidden;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.list-row:hover {
+    background-color: var(--off-white, #fafbfb);
+    border-color: #cbd5e1;
+}
+
+.list-row.is-open {
+    border-color: var(--primary-accent, #049f82);
+}
+
+/* Full-width clickable summary button (about 52px tall collapsed) */
+.list-row-header {
+    width: 100%;
+    min-height: 52px;
+    padding: 0.65rem 1rem;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--jet-black, #131313);
+    outline: none;
+    transition: background-color 0.15s ease;
+}
+
+.list-row-header:focus-visible {
+    outline: 2px solid var(--primary-accent, #049f82);
+    outline-offset: -2px;
+}
+
+/* Content container inside header button */
+.list-row-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.list-row-line1 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.list-row-id-sep {
+    display: none;
+}
+
+/* Muted ID shown before name on > 600px */
+.list-row-id {
+    font-size: 0.75rem;
+    color: var(--slate-gray, #64748b);
+    font-family: monospace;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+/* Primary record name */
+.list-row-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--jet-black, #131313);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.list-row-line2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* Primary numerical amount */
+.list-row-amount {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--primary-accent, #049f82);
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Teal pill badge */
+.list-row-pill {
+    margin-top: 0 !important;
+    flex-shrink: 0;
+    white-space: nowrap;
+    background-color: var(--light-teal, #ddfdf7);
+    color: var(--primary-accent, #049f82);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* Status badge */
+.list-row-status {
+    flex-shrink: 0;
+    font-size: 0.7rem !important;
+    padding: 0.2rem 0.5rem !important;
+}
+
+/* Chevron wrapper */
+.list-row-chevron-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: 0.25rem;
+}
+
+/* Rotating chevron indicator */
+.list-row-chevron {
+    color: var(--slate-gray, #474848);
+    font-size: 0.85rem;
+    transition: transform 0.2s ease, color 0.15s ease;
+}
+
+.list-row.is-open .list-row-chevron {
+    transform: rotate(180deg);
+    color: var(--primary-accent, #049f82);
+}
+
+/* Expandable details body with smooth height/opacity transition and light-teal tint */
+.list-row-body {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    background-color: var(--light-teal, #ddfdf7);
+    padding: 0 1rem;
+    border-top: 1px solid transparent;
+    transition: max-height 0.25s ease-in-out, opacity 0.2s ease-in-out, padding 0.25s ease-in-out, border-color 0.25s ease-in-out;
+    box-sizing: border-box;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--jet-black, #131313);
+}
+
+.list-row.is-open .list-row-body {
+    max-height: 800px;
+    opacity: 1;
+    padding: 1rem;
+    border-top-color: rgba(4, 159, 130, 0.2);
+}
+
+/* Key-value details grid */
+.list-row-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.6rem 1.25rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.list-row-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.list-row-detail-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--slate-gray, #474848);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.list-row-detail-value {
+    font-size: 0.9rem;
+    color: var(--jet-black, #131313);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Action button area inside body */
+.list-row-actions {
+    margin-top: 0.85rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed rgba(4, 159, 130, 0.25);
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   Mobile List-Row Refinement: max-width 600px
+   ========================================================================== */
+@media (max-width: 600px) {
+    .list-row-header {
+        display: grid !important;
+        grid-template-columns: 1fr auto !important;
+        padding: 0.6rem 0.75rem !important;
+        gap: 0.5rem !important;
+        min-height: 56px !important;
+        box-sizing: border-box !important;
+        align-items: center !important;
+    }
+
+    /* Left column holding the two stacked lines */
+    .list-row-content {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 0.25rem !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+    }
+
+    /* Line 1: ID and Investor Name together */
+    .list-row-line1 {
+        display: flex !important;
+        align-items: baseline !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+        white-space: nowrap !important;
+    }
+
+    .list-row-id {
+        display: inline !important;
+        font-size: 0.7rem !important;
+        color: var(--slate-gray, #64748b) !important;
+        font-weight: 400 !important;
+        font-family: inherit !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .list-row-id-sep {
+        display: inline !important;
+        font-size: 0.7rem !important;
+        color: var(--slate-gray, #64748b) !important;
+        margin: 0 0.3rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    .list-row-name {
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        color: var(--jet-black, #131313) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+    }
+
+    /* Line 2: Confirmed Invested amount, profit share pill, ACTIVE badge */
+    .list-row-line2 {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.45rem !important;
+        flex-wrap: nowrap !important;
+        margin-left: 0 !important;
+        min-width: 0 !important;
+    }
+
+    .list-row-amount {
+        font-size: 0.85rem !important;
+        font-weight: 600 !important;
+        color: var(--primary-accent, #049f82) !important;
+        margin-left: 0 !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    .list-row-pill {
+        font-size: 0.65rem !important;
+        padding: 0.15rem 0.4rem !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        line-height: 1.2 !important;
+    }
+
+    .list-row-status {
+        font-size: 0.65rem !important;
+        padding: 0.15rem 0.4rem !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        line-height: 1.2 !important;
+    }
+
+    /* Right column: Chevron in its own column with tap area at least 44px wide */
+    .list-row-chevron-wrapper {
+        min-width: 44px !important;
+        min-height: 44px !important;
+        width: 44px !important;
+        height: 44px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        align-self: center !important;
+        margin-left: 0 !important;
+    }
+
+    .list-row-chevron {
+        margin-left: 0 !important;
+        font-size: 0.85rem !important;
+    }
+
+    .list-row-body {
+        padding: 0 0.75rem !important;
+    }
+
+    .list-row.is-open .list-row-body {
+        padding: 1rem 0.75rem !important;
+    }
+
+    .list-row-details {
+        grid-template-columns: 1fr !important;
+        gap: 0.5rem !important;
+    }
+
+    .list-row-actions .btn {
+        width: 100% !important;
+    }
+}
+
+/* Screen width 320px tightening */
+@media (max-width: 340px) {
+    .list-row-header {
+        padding: 0.55rem 0.65rem !important;
+        gap: 0.35rem !important;
+    }
+
+    .list-row-line2 {
+        gap: 0.35rem !important;
+    }
+
+    .list-row-amount {
+        font-size: 0.8rem !important;
+    }
+
+    .list-row-pill,
+    .list-row-status {
+        font-size: 0.6rem !important;
+        padding: 0.12rem 0.35rem !important;
+    }
+}
+
+@media (max-width: 480px) {
+    #saved-configs-list,
+    #surveys-list,
+    #investments-list,
+    #admin-slots-list,
+    #admin-configs-list,
+    #admin-approvals-list,
+    #admin-investors-list,
+    #admin-gift-power-list {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ==========================================================================
+   Two-Line Layout Header Extension for Client Configurations (.two-line-header)
+   ========================================================================== */
+.two-line-header {
+    display: grid !important;
+    grid-template-columns: 1fr auto !important;
+    padding: 0.6rem 0.75rem !important;
+    gap: 0.5rem !important;
+    min-height: 56px !important;
+    box-sizing: border-box !important;
+    align-items: center !important;
+}
+
+.two-line-header .list-row-content {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 0.25rem !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+.two-line-header .list-row-line1 {
+    display: flex !important;
+    align-items: baseline !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    gap: 0.35rem !important;
+}
+
+.two-line-header .list-row-client {
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    color: var(--jet-black, #131313) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+}
+
+.two-line-header .list-row-date {
+    font-size: 0.7rem !important;
+    color: var(--slate-gray, #64748b) !important;
+    font-weight: 400 !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+}
+
+.two-line-header .list-row-line2 {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.45rem !important;
+    flex-wrap: nowrap !important;
+    margin-left: 0 !important;
+    min-width: 0 !important;
+}
+
+.two-line-header .list-row-amount {
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    color: var(--primary-accent, #049f82) !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+}
+
+.two-line-header .status {
+    font-size: 0.65rem !important;
+    padding: 0.15rem 0.45rem !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    line-height: 1.2 !important;
+    border-radius: 4px !important;
+    text-transform: uppercase !important;
+}
+
+.two-line-header .list-row-chevron-wrapper {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    align-self: center !important;
+    margin-left: 0 !important;
+}
+
+/* Status Badges General Resilience */
+.status {
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+    display: inline-block;
+}
+.status-denied {
+    background-color: #fee2e2 !important;
+    color: #dc2626 !important;
+}
+
+/* Muted Wrapped Config ID */
+.config-id-value {
+    font-family: monospace !important;
+    font-size: 0.75rem !important;
+    color: var(--slate-gray, #64748b) !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-all !important;
+}
+
+/* Collaborative Auditing Notes Inset */
+.audit-notes-inset {
+    margin-top: 0.85rem;
+    background-color: #ffffff;
+    border: 1px solid rgba(4, 159, 130, 0.2);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    box-sizing: border-box;
+}
+
+.audit-notes-title {
+    font-weight: 700;
+    color: var(--jet-black, #131313);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+}
+
+.audit-notes-row {
+    margin-bottom: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.8rem;
+}
+
+.audit-notes-label {
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--slate-gray, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.audit-notes-content {
+    font-style: italic;
+    color: var(--jet-black, #131313);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 0.85rem;
+}
+
+.audit-notes-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed rgba(4, 159, 130, 0.2);
+}
+
+.audit-notes-form textarea {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.5rem 0.65rem !important;
+    font-size: 0.8rem !important;
+    font-family: inherit !important;
+    border: 1px solid var(--border-color, #e2e8f0) !important;
+    border-radius: 6px !important;
+    resize: vertical !important;
+    background: #ffffff !important;
+    line-height: 1.4 !important;
+}
+
+.audit-notes-form textarea:focus {
+    outline: 2px solid var(--primary-accent, #049f82) !important;
+    border-color: var(--primary-accent, #049f82) !important;
+}
+
+.audit-notes-form .btn-save-surveyor-note {
+    width: 100% !important;
+    min-height: 44px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.4rem !important;
+    padding: 0.5rem 1rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    background-color: var(--primary-accent, #049f82) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+}
+
+/* Config actions wrapping row, each min 44px tall */
+.list-row-actions.config-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+    padding-top: 0.65rem;
+    border-top: 1px dashed rgba(4, 159, 130, 0.25);
+}
+
+.list-row-actions.config-actions .btn {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.4rem !important;
+    padding: 0.5rem 1rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+}
+
+@media (max-width: 600px) {
+    .list-row-actions.config-actions .btn {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+}
+
+@media (max-width: 340px) {
+    .two-line-header .list-row-amount-label {
+        display: none !important;
+    }
+    .two-line-header .list-row-line2 {
+        gap: 0.35rem !important;
+    }
+    .two-line-header .list-row-amount {
+        font-size: 0.8rem !important;
+    }
+    .two-line-header .status {
+        font-size: 0.6rem !important;
+        padding: 0.12rem 0.35rem !important;
+    }
+}
+

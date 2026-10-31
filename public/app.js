@@ -260,8 +260,58 @@ document.addEventListener('DOMContentLoaded', () => {
         
         updateSliderBackground();
 
+        // Check if current panel count is close to an active promotional deal
+        checkDealProximity(panels);
+
         // 2. Debounce fetch to backend to replace local estimations with 100% accurate, live Sheets data
         fetchSizingData(panels, panelWattage);
+    };
+
+    // --- Promotional Deals Proximity Announcement Feature ---
+    let availableDeals = [];
+
+    const loadDealsForBanner = async () => {
+        try {
+            const res = await fetch('/api/deals');
+            if (res.ok) {
+                const data = await res.json();
+                availableDeals = data.deals || [];
+                checkDealProximity(parseInt(panelSlider.value, 10));
+            }
+        } catch (e) {
+            console.warn('[App] Could not load deals for proximity banner:', e.message);
+        }
+    };
+
+    const checkDealProximity = (currentPanels) => {
+        const bannerEl = document.getElementById('calculator-deal-banner');
+        const titleEl = document.getElementById('calc-deal-title');
+        const descEl = document.getElementById('calc-deal-desc');
+        const linkEl = document.getElementById('calc-deal-link');
+        if (!bannerEl || availableDeals.length === 0) return;
+
+        // Find if any deal is within +/- 2 panels of currentPanels
+        const closeDeal = availableDeals.find(d => Math.abs(d.panel_count - currentPanels) <= 2);
+
+        if (closeDeal) {
+            const diff = closeDeal.panel_count - currentPanels;
+            let proximityText = '';
+            if (diff === 0) {
+                proximityText = `Your ${currentPanels}-panel selection directly matches our <strong>${closeDeal.deal_name}</strong>!`;
+            } else if (diff > 0) {
+                proximityText = `Looking for ${currentPanels} panels? Add ${diff} more to claim our <strong>${closeDeal.deal_name}</strong>!`;
+            } else {
+                proximityText = `Our <strong>${closeDeal.deal_name}</strong> offers a discounted ${closeDeal.panel_count}-panel bundle!`;
+            }
+
+            titleEl.innerHTML = `🎉 Promotional Deal Available: Save ${closeDeal.discount_percent}% (₦${closeDeal.discount_ngn.toLocaleString('en-NG')} off)`;
+            descEl.innerHTML = `${proximityText} Bundled with ${closeDeal.inverter_size} Inverter & ${closeDeal.total_battery_kwh}kWh Lithium Battery.`;
+            linkEl.href = `configure.html?deal=${encodeURIComponent(closeDeal.deal_id)}`;
+            linkEl.innerHTML = `Get Deal for ₦${closeDeal.deal_price_ngn.toLocaleString('en-NG')} <i class="fas fa-arrow-right" style="margin-left: 0.35rem;"></i>`;
+            bannerEl.style.display = 'block';
+        } else {
+            bannerEl.style.display = 'none';
+        }
     };
 
     const getEfficiencyFactor = (weather, uv) => {
@@ -473,6 +523,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial calculation and setup
     updateCalculator();
     loadConfig();
+    loadDealsForBanner();
     getLocation();
     setInterval(simulateTelemetry, 3500); // Keep the simulation running smoothly
     setInterval(getLocation, 300000); // Refresh weather every 5 minutes

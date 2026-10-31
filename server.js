@@ -14,7 +14,7 @@ const { google } = require('googleapis');
 const { Storage } = require('@google-cloud/storage');
 
 const { calculateSystemPackage, getPowerProfile } = require('./utils/solarSizingEngine');
-const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus } = require('./services/sheetsService');
+const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus, getDeals } = require('./services/sheetsService');
 const { getUsdToNgnRate } = require('./services/currencyService');
 const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
 const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent } = require('./services/calendarService');
@@ -267,6 +267,86 @@ app.get('/api/hardware-catalog', async (req, res) => {
     } catch (error) {
         console.error('[Catalog API Route] Failed to fetch catalog:', error);
         return res.status(500).json({ error: 'Catalog fetch failed', details: error.message });
+    }
+});
+
+/**
+ * @route GET /api/deals
+ * @description Retrieves promotional deals bundles from Google Sheets, calculating standard CapEx vs deal price.
+ * @access Public
+ */
+app.get('/api/deals', async (req, res) => {
+    try {
+        const [deals, sheetsData, usdRate] = await Promise.all([
+            getDeals(),
+            getSheetsData(),
+            getUsdToNgnRate()
+        ]);
+
+        const { pricing, variables } = sheetsData;
+        const getPrice = (specKey) => {
+            const item = pricing && pricing[specKey];
+            if (!item) return 0;
+            return parseFloat(item.Unit_Cost_Naira || item.unit_price_ngn || 0);
+        };
+
+        const baselineKey = (variables && variables['BASELINE_PANEL_KEY']) || 'JINKO_530W';
+        const baselineWattage = parseFloat((variables && variables['BASELINE_PANEL_WATTAGE']) || 530);
+        const baselinePanelPrice = getPrice(baselineKey) || 135000;
+        const pricePerWatt = baselinePanelPrice / baselineWattage;
+
+        const enrichedDeals = deals.map(deal => {
+            const panelCount = deal.panel_count;
+            const panelWattage = deal.panel_wattage || 530;
+            const inverterModel = deal.inverter_size || '5KVA';
+            const inverterCount = 1;
+            const bat5Count = deal.battery_5kwh_count || 0;
+            const bat15Count = deal.battery_15kwh_count || 0;
+
+            const costPanels = panelCount * panelWattage * pricePerWatt;
+            const invPrice = getPrice(inverterModel) || (inverterModel.includes('15') ? 2200000 : (inverterModel.includes('10') ? 1450000 : 750000));
+            const bat5Price = getPrice('5KWH') || 1100000;
+            const bat15Price = getPrice('15KWH') || 2900000;
+
+            const costInverters = inverterCount * invPrice;
+            const costBatteries = (bat5Count * bat5Price) + (bat15Count * bat15Price);
+
+            const hardwareTotalNgn = costPanels + costInverters + costBatteries;
+            const serviceChargeNgn = Math.round(hardwareTotalNgn * 0.20);
+            const standardPriceNgn = Math.round(hardwareTotalNgn + serviceChargeNgn);
+
+            const dealPriceNgn = deal.deal_price_ngn;
+            const discountNgn = Math.max(0, standardPriceNgn - dealPriceNgn);
+            const discountPercent = standardPriceNgn > 0 ? Math.round((discountNgn / standardPriceNgn) * 100) : 0;
+
+            const rate = usdRate || 1400;
+            const standardPriceUsd = Math.round(standardPriceNgn / rate);
+            const dealPriceUsd = Math.round(dealPriceNgn / rate);
+            const discountUsd = Math.max(0, standardPriceUsd - dealPriceUsd);
+
+            const pv_kWp = parseFloat(((panelCount * panelWattage) / 1000).toFixed(2));
+            const daily_kWh = parseFloat((pv_kWp * 4.5 * 0.82).toFixed(1));
+            const totalBatteryKwh = (bat5Count * 5) + (bat15Count * 15);
+
+            return {
+                ...deal,
+                standard_price_ngn: standardPriceNgn,
+                standard_price_usd: standardPriceUsd,
+                deal_price_usd: dealPriceUsd,
+                discount_ngn: discountNgn,
+                discount_usd: discountUsd,
+                discount_percent: discountPercent,
+                pv_kwp: pv_kWp,
+                daily_generation_kwh: daily_kWh,
+                total_battery_kwh: totalBatteryKwh,
+                terms_notice: "Deal pricing is available subject to hardware availability and stock verification."
+            };
+        });
+
+        return res.json({ deals: enrichedDeals, usdRate });
+    } catch (error) {
+        console.error('[Deals API Route] Failed to fetch deals:', error);
+        return res.status(500).json({ error: 'Deals fetch failed', details: error.message });
     }
 });
 
@@ -1071,7 +1151,7 @@ app.post('/api/booking/request', requireAuth, async (req, res) => {
  */
 app.post('/api/configs/save', requireAuth, async (req, res) => {
     try {
-        const { configId, specs, pricing, systemMetrics, configName, notes } = req.body;
+        const { configId, specs, pricing, systemMetrics, configName, notes, isDeal, dealId, dealName, dealPriceNgn, dealPriceUsd, termsNotice, originalPriceNgn } = req.body;
         const email = req.user.email;
 
         if (!specs || !pricing || !systemMetrics) {
@@ -1100,8 +1180,15 @@ app.post('/api/configs/save', requireAuth, async (req, res) => {
             specs,
             pricing,
             systemMetrics,
-            configName: configName || 'My Custom Configuration',
+            configName: configName || (isDeal && dealName ? dealName : 'My Custom Configuration'),
             notes: notes || '',
+            isDeal: Boolean(isDeal),
+            dealId: dealId || null,
+            dealName: dealName || null,
+            dealPriceNgn: dealPriceNgn || null,
+            dealPriceUsd: dealPriceUsd || null,
+            termsNotice: termsNotice || (isDeal ? "Deal available subject to hardware availability and stock verification." : null),
+            originalPriceNgn: originalPriceNgn || null,
             status: existingRecord ? existingRecord.status : 'SAVED',
             createdAt: existingRecord ? existingRecord.createdAt : new Date().toISOString(),
             updatedAt: new Date().toISOString()

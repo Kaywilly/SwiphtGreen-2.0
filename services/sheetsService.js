@@ -31,6 +31,47 @@ const BACKUP_SHEET_DATA = {
         'GRID_HOURS_DEFAULT': '6',
         'GENERATOR_RATE_PETROL_PER_KWH': '421'
     },
+    deals: [
+        {
+            deal_id: 'starter-5kva',
+            deal_name: 'Starter Home Independence (5kVA)',
+            panel_count: 8,
+            panel_wattage: 530,
+            inverter_size: '5KVA',
+            battery_5kwh_count: 1,
+            battery_15kwh_count: 0,
+            deal_price_ngn: 4850000,
+            details: 'Includes 8x 530W Tier-1 Panels, 5kVA Hybrid Inverter, 5kWh Lithium Storage, installation rack accessories, and surge protection. Ideal for 2-3 bedroom homes.',
+            badge_text: 'Popular Choice',
+            active: true
+        },
+        {
+            deal_id: 'executive-10kva',
+            deal_name: 'Executive Comfort (10kVA)',
+            panel_count: 16,
+            panel_wattage: 530,
+            inverter_size: '10KVA',
+            battery_5kwh_count: 0,
+            battery_15kwh_count: 1,
+            deal_price_ngn: 9800000,
+            details: 'Includes 16x 530W Tier-1 Panels, 10kVA Dual Phase Inverter, 15kWh High-Capacity Storage, AC priority contactor, and full installation. Powers 1.5HP Inverter AC effortlessly.',
+            badge_text: 'Best Value',
+            active: true
+        },
+        {
+            deal_id: 'commercial-15kva',
+            deal_name: 'Commercial Max (15kVA)',
+            panel_count: 24,
+            panel_wattage: 550,
+            inverter_size: '15KVA',
+            battery_5kwh_count: 0,
+            battery_15kwh_count: 2,
+            deal_price_ngn: 16500000,
+            details: 'Includes 24x 550W Premium Panels, 15kVA Commercial Inverter, 30kWh Industrial Lithium Storage, heavy-duty distribution switchgear, and full engineering installation.',
+            badge_text: 'Maximum Power',
+            active: true
+        }
+    ],
     AC_Classes: {
         '1HP': { Peak_Watts: 900, Steady_State_Watts: 540 },
         '1.5HP': { Peak_Watts: 1030, Steady_State_Watts: 618 },
@@ -306,6 +347,8 @@ function clearCache() {
     cache.timestamp = null;
     authorizedUsersCache.users = null;
     authorizedUsersCache.timestamp = null;
+    dealsCache.data = null;
+    dealsCache.timestamp = null;
     console.log('[SheetsService] Google Sheets cache cleared.');
 }
 
@@ -405,6 +448,7 @@ async function getAuthorizedUsers(forceRefresh = false) {
 
 let acClassesCache = { data: null, timestamp: null };
 let applianceLoadsCache = { data: null, timestamp: null };
+let dealsCache = { data: null, timestamp: null };
 
 function formatACClasses(rows) {
     if (!rows || rows.length < 2) return BACKUP_SHEET_DATA.AC_Classes;
@@ -506,6 +550,105 @@ async function getApplianceLoads(forceRefresh = false) {
         }
         console.warn('[SheetsService] Returning comprehensive backup static Appliance_Loads.');
         return BACKUP_SHEET_DATA.Appliance_Loads;
+    }
+}
+
+/**
+ * Formats raw 'Deals' sheet rows into JSON array.
+ * Supports flexible column naming conventions.
+ */
+function formatDeals(rows) {
+    if (!rows || rows.length < 2) return BACKUP_SHEET_DATA.deals;
+    const rawHeaders = rows[0].map(h => String(h || '').trim());
+    const cleanHeaders = rawHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+    
+    // Find column index helper
+    const findIndex = (patterns) => {
+        return cleanHeaders.findIndex(h => patterns.some(p => h.includes(p)));
+    };
+
+    const idIdx = findIndex(['dealid', 'id']);
+    const nameIdx = findIndex(['nameofdeal', 'dealname', 'name', 'title']);
+    const panelCountIdx = findIndex(['numberofsolarpanel', 'panelcount', 'solarpanel', 'panels', 'panelqty']);
+    const panelWattageIdx = findIndex(['panelwattage', 'wattage', 'watts']);
+    const inverterSizeIdx = findIndex(['invertersize', 'inverter', 'kva']);
+    const bat5Idx = findIndex(['battery5kwhcount', 'battery5kwh', 'bat5kwh', 'bat5', '5kwh']);
+    const bat15Idx = findIndex(['battery15kwhcount', 'battery15kwh', 'bat15kwh', 'bat15', '15kwh']);
+    const priceIdx = findIndex(['dealpricengn', 'dealprice', 'price', 'naira', 'cost']);
+    const detailsIdx = findIndex(['details', 'detail', 'description', 'notes']);
+    const badgeIdx = findIndex(['badgetext', 'badge', 'tag', 'ribbon']);
+    const activeIdx = findIndex(['active', 'status', 'enabled']);
+
+    const deals = [];
+    for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length === 0) continue;
+
+        const rawName = nameIdx !== -1 && row[nameIdx] !== undefined ? String(row[nameIdx]).trim() : '';
+        if (!rawName) continue;
+
+        const dealId = idIdx !== -1 && row[idIdx] ? String(row[idIdx]).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-') : `deal-${i}`;
+        const panelCount = panelCountIdx !== -1 && row[panelCountIdx] !== undefined ? parseInt(String(row[panelCountIdx]).replace(/[^0-9]/g, ''), 10) || 0 : 0;
+        const panelWattage = panelWattageIdx !== -1 && row[panelWattageIdx] ? parseInt(String(row[panelWattageIdx]).replace(/[^0-9]/g, ''), 10) || 530 : 530;
+        const inverterSize = inverterSizeIdx !== -1 && row[inverterSizeIdx] ? String(row[inverterSizeIdx]).trim().toUpperCase() : '5KVA';
+        const battery5kwhCount = bat5Idx !== -1 && row[bat5Idx] !== undefined ? parseInt(String(row[bat5Idx]).replace(/[^0-9]/g, ''), 10) || 0 : 0;
+        const battery15kwhCount = bat15Idx !== -1 && row[bat15Idx] !== undefined ? parseInt(String(row[bat15Idx]).replace(/[^0-9]/g, ''), 10) || 0 : 0;
+        const dealPriceNgn = priceIdx !== -1 && row[priceIdx] !== undefined ? parseFloat(String(row[priceIdx]).replace(/[^0-9.]/g, '')) || 0 : 0;
+        const details = detailsIdx !== -1 && row[detailsIdx] !== undefined ? String(row[detailsIdx]).trim() : '';
+        const badgeText = badgeIdx !== -1 && row[badgeIdx] !== undefined ? String(row[badgeIdx]).trim() : '';
+        const activeRaw = activeIdx !== -1 && row[activeIdx] !== undefined ? String(row[activeIdx]).trim().toUpperCase() : 'TRUE';
+        const active = activeRaw === '' || activeRaw === 'TRUE' || activeRaw === '1' || activeRaw === 'YES';
+
+        if (active && panelCount > 0 && dealPriceNgn > 0) {
+            deals.push({
+                deal_id: dealId,
+                deal_name: rawName,
+                panel_count: panelCount,
+                panel_wattage: panelWattage,
+                inverter_size: inverterSize,
+                battery_5kwh_count: battery5kwhCount,
+                battery_15kwh_count: battery15kwhCount,
+                deal_price_ngn: dealPriceNgn,
+                details: details,
+                badge_text: badgeText,
+                active: true
+            });
+        }
+    }
+    return deals.length > 0 ? deals : BACKUP_SHEET_DATA.deals;
+}
+
+/**
+ * Retrieves promotional deals from the Deals sheet tab with caching and fallback.
+ * @param {boolean} forceRefresh - If true, bypasses the cache.
+ * @returns {Promise<Array<object>>} List of active deal bundles.
+ */
+async function getDeals(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && dealsCache.data && (now - dealsCache.timestamp < CACHE_TTL)) {
+        return dealsCache.data;
+    }
+    try {
+        const sheets = getSheetsClient();
+        const spreadsheetId = process.env.GOOGLE_SPREADSHEET_ID;
+        console.log('[SheetsService] Fetching Deals from Google Sheets...');
+        const response = await sheets.spreadsheets.values.get({
+            spreadsheetId,
+            range: 'Deals!A:Z',
+        });
+        const rows = response.data.values || [];
+        const formatted = formatDeals(rows);
+        dealsCache.data = formatted;
+        dealsCache.timestamp = now;
+        return formatted;
+    } catch (error) {
+        console.error('[SheetsService] Failed to retrieve Deals from Google Sheets:', error.message);
+        if (dealsCache.data) {
+            console.warn('[SheetsService] Returning stale cached Deals due to API failure.');
+            return dealsCache.data;
+        }
+        console.warn('[SheetsService] Returning comprehensive backup static Deals.');
+        return BACKUP_SHEET_DATA.deals;
     }
 }
 
@@ -802,5 +945,7 @@ module.exports = {
     getPayouts,
     addRegistration,
     addPayout,
-    updateRegistrationStatus
+    updateRegistrationStatus,
+    getDeals,
+    formatDeals
 };
