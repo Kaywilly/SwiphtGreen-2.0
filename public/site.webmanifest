@@ -1,0 +1,21 @@
+{
+  "name": "SwiphtGreen Solar Energy",
+  "short_name": "SwiphtGreen",
+  "description": "Interactive Solar Sizing, Hardware Bundles, and Clean Energy Solutions across Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafbfb",
+  "theme_color": "#049f82",
+  "icons": [
+    {
+      "src": "/swiphtgreen-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/swiphtgreen-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

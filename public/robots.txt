@@ -1,0 +1,21 @@
+# SwiphtGreen Solar - robots.txt
+# https://swiphtgreen.com
+
+User-agent: *
+Allow: /
+Allow: /public/
+Allow: /*.css$
+Allow: /*.js$
+Allow: /*.png$
+Allow: /*.jpg$
+Allow: /*.svg$
+
+# Disallow administrative and private API endpoints
+Disallow: /api/admin/
+Disallow: /api/auth/
+Disallow: /api/kuda/webhook
+Disallow: /api/configs/history
+Disallow: /api/investor/me
+
+# Sitemap location
+Sitemap: https://swiphtgreen.com/sitemap.xml

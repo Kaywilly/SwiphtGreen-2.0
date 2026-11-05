@@ -93,7 +93,18 @@ app.use(express.json({
     }
 }));
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public'), {
+    extensions: ['html', 'htm'],
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.xml')) {
+            res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+        } else if (filePath.endsWith('robots.txt')) {
+            res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        } else if (filePath.endsWith('.webmanifest')) {
+            res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+        }
+    }
+}));
 
 
 // --- API Routes ---

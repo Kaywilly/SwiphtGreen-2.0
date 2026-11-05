@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  
+  <!-- Homepage & Live Solar Calculator -->
+  <url>
+    <loc>https://swiphtgreen.com/</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://swiphtgreen.com/swiphtgreen-logo.png</image:loc>
+      <image:title>SwiphtGreen Solar Energy Logo</image:title>
+    </image:image>
+  </url>
+
+  <!-- Interactive System Configurator -->
+  <url>
+    <loc>https://swiphtgreen.com/configure.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Solar Solutions -->
+  <url>
+    <loc>https://swiphtgreen.com/solutions.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Solar Bundles & Deals -->
+  <url>
+    <loc>https://swiphtgreen.com/deals.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Why Solar (In-depth Grid & Generator Analysis) -->
+  <url>
+    <loc>https://swiphtgreen.com/why-solar.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- How Sizing Works -->
+  <url>
+    <loc>https://swiphtgreen.com/how-it-works.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Gift Power (Social Clean Energy Project) -->
+  <url>
+    <loc>https://swiphtgreen.com/gift-power.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Solar Crowd-Investment -->
+  <url>
+    <loc>https://swiphtgreen.com/invest.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- About Us -->
+  <url>
+    <loc>https://swiphtgreen.com/about.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Contact Us -->
+  <url>
+    <loc>https://swiphtgreen.com/contact.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Energy Monitoring & Data -->
+  <url>
+    <loc>https://swiphtgreen.com/monitoring.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://swiphtgreen.com/datadriven.png</image:loc>
+      <image:title>SwiphtGreen Real-Time Solar Generation Monitoring</image:title>
+    </image:image>
+  </url>
+
+  <!-- Formula Breakdown -->
+  <url>
+    <loc>https://swiphtgreen.com/formula-breakdown.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Privacy Policy & Terms -->
+  <url>
+    <loc>https://swiphtgreen.com/privacy.html</loc>
+    <lastmod>2026-11-05</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+</urlset>
