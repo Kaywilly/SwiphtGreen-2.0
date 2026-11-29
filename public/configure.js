@@ -8,11 +8,31 @@ document.addEventListener('DOMContentLoaded', () => {
         battery5kwhCount: 0,
         battery15kwhCount: 1,
         calculatedResult: null,
-        currentUser: null
+        currentUser: null,
+        loadedCustomerConfigs: [],
+        loadedInvestorData: null,
+        loadedAdminInvestors: null,
+        loadedGiftPowerSubmissions: []
     };
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"'`]/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+        '`': '&#96;'
+    })[character]);
+
+    const findByDataId = (container, selector, id) => Array.from(container.querySelectorAll(selector))
+        .find(element => element.getAttribute('data-id') === String(id));
 
     // Inventory Pricing Data from Google Sheets
     let pricingData = {};
+    let invoiceEditorWasDeal = false;
+    let invoiceEditorDeal = null;
+    let invoiceEditorOriginalSpecs = null;
+    let invoicePricingRequestVersion = 0;
 
     // Active Investment Breakdowns cached for modal rendering
     let activeAllBreakdowns = [];
@@ -229,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const elAlert = document.getElementById('deal-customization-alert');
         const elAlertMsg = document.getElementById('deal-customization-alert-msg');
         if (elAlert && elAlertMsg) {
-            elAlertMsg.innerHTML = `<strong>Note:</strong> Customizing hardware components removes the promotional bundle discount for "<strong>${dealName}</strong>". Your setup has reverted to standard custom pricing.`;
+            elAlertMsg.innerHTML = `<strong>Note:</strong> Customizing hardware components removes the promotional bundle discount for "<strong>${escapeHtml(dealName)}</strong>". Your setup has reverted to standard custom pricing.`;
             elAlert.style.display = 'block';
             elAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             setTimeout(() => {
@@ -650,10 +670,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
                             <span style="font-weight: 700; color: #131313; font-size: 0.9rem;">${modelKey} Inverter AC</span>
                             <span style="display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 12px; color: ${badgeColor}; background-color: ${badgeBg}; border: 1px solid ${borderColor}; text-transform: uppercase;">
-                                ${acInfo.statusLabel}
+                                ${escapeHtml(acInfo.statusLabel)}
                             </span>
                         </div>
-                        <p style="margin: 0; font-size: 0.8rem; color: #474848; line-height: 1.4;">${acInfo.advice}</p>
+                        <p style="margin: 0; font-size: 0.8rem; color: #474848; line-height: 1.4;">${escapeHtml(acInfo.advice)}</p>
                     `;
                     elAcAdvisorContainer.appendChild(card);
                 });
@@ -1231,6 +1251,23 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Booking Success!
+            const meetEl = document.getElementById('booking-success-meet-link');
+            if (meetEl) {
+                if (data.hangoutLink) {
+                    meetEl.innerHTML = `
+                        <div style="padding: 0.85rem; background: #ddfdf7; border: 1.5px solid #049f82; border-radius: 6px; text-align: center;">
+                            <strong style="color: #049f82; display: block; margin-bottom: 0.35rem;"><i class="fas fa-video"></i> Your Google Meet Video Link:</strong>
+                            <a href="${escapeHtml(data.hangoutLink)}" target="_blank" style="color: #049f82; font-weight: 700; word-break: break-all; text-decoration: underline;">
+                                ${escapeHtml(data.hangoutLink)}
+                            </a>
+                        </div>
+                    `;
+                    meetEl.style.display = 'block';
+                } else {
+                    meetEl.style.display = 'none';
+                }
+            }
+
             elBookingFormView.style.display = 'none';
             elBookingSuccessView.style.display = 'block';
             elBookingAlert.style.display = 'none';
@@ -1344,7 +1381,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const titleEl = document.getElementById('breakdown-modal-title');
         if (titleEl) {
-            titleEl.innerHTML = `<i class="fas fa-network-wired"></i> Investment Breakdown: <span style="color: #131313; font-weight: bold;">${campaignName || 'General Summary'}</span>`;
+            titleEl.innerHTML = `<i class="fas fa-network-wired"></i> Investment Breakdown: <span style="color: #131313; font-weight: bold;">${escapeHtml(campaignName || 'General Summary')}</span>`;
         }
 
         const cleanNum = (val) => {
@@ -1383,11 +1420,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     const tr = document.createElement('tr');
                     tr.style.borderBottom = '1px solid var(--border-color)';
                     tr.innerHTML = `
-                        <td style="padding: 0.75rem 1rem; font-weight: 600; color: var(--primary);">${item.Inv_ID || item.inv_id || 'N/A'}</td>
-                        <td style="padding: 0.75rem 1rem; color: var(--text-dark);">${item.Name || item.name || 'N/A'}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: right; color: var(--muted);">${displayPledged}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 600; color: var(--text-dark);">${displayInvested}</td>
-                        <td style="padding: 0.75rem 1rem; text-align: right;"><span class="metric-badge" style="margin-top: 0;">${item.Profit_Share || item.profit_share || '0%'}</span></td>
+                        <td style="padding: 0.75rem 1rem; font-weight: 600; color: var(--primary);">${escapeHtml(item.Inv_ID || item.inv_id || 'N/A')}</td>
+                        <td style="padding: 0.75rem 1rem; color: var(--text-dark);">${escapeHtml(item.Name || item.name || 'N/A')}</td>
+                        <td style="padding: 0.75rem 1rem; text-align: right; color: var(--muted);">${escapeHtml(displayPledged)}</td>
+                        <td style="padding: 0.75rem 1rem; text-align: right; font-weight: 600; color: var(--text-dark);">${escapeHtml(displayInvested)}</td>
+                        <td style="padding: 0.75rem 1rem; text-align: right;"><span class="metric-badge" style="margin-top: 0;">${escapeHtml(item.Profit_Share || item.profit_share || '0%')}</span></td>
                     `;
                     ledgerBody.appendChild(tr);
                 });
@@ -1398,14 +1435,28 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.style.overflow = 'hidden';
     };
 
+    const buildDeterministicRowKey = (prefix, id, extra1, extra2, idx) => {
+        const clean = (val) => String(val || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9_-]/g, '_')
+            .replace(/_+/g, '_')
+            .replace(/^_|_$/g, '');
+        const idPart = clean(id) || 'no-id';
+        const e1 = clean(extra1);
+        const e2 = clean(extra2);
+        return `${prefix}-${idPart}${e1 ? '-' + e1 : ''}${e2 ? '-' + e2 : ''}-${idx}`;
+    };
+
     const renderInvestorDashboard = (invData) => {
         const container = document.getElementById('investments-list');
         if (!container) return;
 
+        state.loadedInvestorData = invData;
         let html = '';
 
         // Save investment breakdowns globally
-        activeAllBreakdowns = invData.allBreakdowns || [];
+        activeAllBreakdowns = invData?.allBreakdowns || [];
 
         const cleanNum = (val) => {
             if (!val) return 0;
@@ -1419,23 +1470,23 @@ document.addEventListener('DOMContentLoaded', () => {
         let totalPledged = 0;
         let totalPaidOut = 0;
 
-        invData.investments.forEach(i => {
-            const val = cleanNum(i.Invested || i.invested || 0);
+        (invData?.investments || []).forEach(i => {
+            const val = cleanNum(i?.Invested || i?.invested || 0);
             totalInvested += val;
         });
 
-        invData.pledges.forEach(p => {
-            const val = cleanNum(p.Pledge || p.pledge || 0);
+        (invData?.pledges || []).forEach(p => {
+            const val = cleanNum(p?.Pledge || p?.pledge || 0);
             totalPledged += val;
         });
 
-        invData.payouts.forEach(p => {
-            const val = cleanNum(p.Amount || p.amount || 0);
+        (invData?.payouts || []).forEach(p => {
+            const val = cleanNum(p?.Amount || p?.amount || 0);
             totalPaidOut += val;
         });
 
         html += `
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; width: 100%;">
                 <div style="background-color: #fafbfb; border: 1px solid #ddfdf7; border-radius: 8px; padding: 1.25rem; text-align: center;">
                     <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">₦${totalInvested.toLocaleString('en-NG')}</div>
                     <div style="font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-top: 0.25rem;">Active Investments</div>
@@ -1453,119 +1504,328 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Active Investments Ledger List
         html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin-bottom: 1rem;"><i class="fas fa-wallet"></i> My Confirmed Investments</h3>`;
-        if (invData.investments.length === 0) {
+        const investmentsList = invData?.investments || [];
+        if (investmentsList.length === 0) {
             html += `<p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No active verified investment accounts at the moment. Fill out our pledge form to get started!</p>`;
         } else {
-            invData.investments.forEach(inv => {
-                const displayInvested = cleanNum(inv.Invested || 0).toLocaleString('en-NG');
-                const displayPledged = cleanNum(inv.Pledged || 0).toLocaleString('en-NG');
-                const profitShare = inv.Profit_Share || '0%';
-                const campaignName = inv['Investment Name'] || inv['Investment_Name'] || '';
+            html += `<div class="list-row-container" role="list">`;
+            investmentsList.forEach((inv, index) => {
+                try {
+                    const invId = inv?.Inv_ID || inv?.inv_id || '';
+                    const campaignName = inv?.['Investment Name'] || inv?.['Investment_Name'] || '';
+                    const rawInvested = cleanNum(inv?.Invested || inv?.invested || 0);
+                    const rowKey = buildDeterministicRowKey('cust-inv', invId, campaignName, rawInvested, index);
+                    const isOpen = openCustomerInvestmentKeys.has(rowKey);
+                    const displayInvested = rawInvested.toLocaleString('en-NG');
+                    const displayPledged = cleanNum(inv?.Pledged || inv?.pledged || 0).toLocaleString('en-NG');
+                    const profitShare = inv?.Profit_Share || inv?.profit_share || '0%';
+                    const displayInvId = invId ? escapeHtml(invId) : '<span style="color: var(--muted); font-style: italic;">No ID yet</span>';
 
-                // Map status dynamically to matched campaign
-                let statusHtml = '<span class="status status-confirmed" style="background-color: #d1fae5; color: #059669; border: 1px solid #34d399;">ACTIVE ACCOUNT</span>';
-                if (campaignName && invData.campaigns) {
-                    const matchedCamp = invData.campaigns.find(c => String(c.Investment_Name).trim().toLowerCase() === campaignName.trim().toLowerCase());
-                    if (matchedCamp) {
-                        const statusLower = String(matchedCamp.Status || '').trim().toLowerCase();
-                        if (statusLower === 'concluded' || statusLower === 'completed') {
-                            statusHtml = '<span class="status status-concluded" style="background-color: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb;">CONCLUDED</span>';
+                    let statusLabel = 'Active';
+                    let statusClass = 'status-confirmed';
+                    if (campaignName && invData?.campaigns) {
+                        const matchedCamp = invData.campaigns.find(c => String(c?.Investment_Name || '').trim().toLowerCase() === campaignName.trim().toLowerCase());
+                        if (matchedCamp) {
+                            const statusLower = String(matchedCamp?.Status || '').trim().toLowerCase();
+                            if (statusLower === 'concluded' || statusLower === 'completed') {
+                                statusLabel = 'Concluded';
+                                statusClass = 'status-submitted';
+                            }
                         }
                     }
-                }
 
-                html += `
-                    <div class="history-card" style="margin-bottom: 1rem;">
-                        <div class="history-card-header">
-                            <span class="date" style="font-weight: 700; color: #131313; font-size: 0.9rem;"><i class="fas fa-network-wired" style="color: var(--primary);"></i> ${campaignName || 'Solar Investment'} (ID: ${inv.Inv_ID})</span>
-                            ${statusHtml}
+                    html += `
+                        <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${escapeHtml(rowKey)}" role="listitem">
+                            <button type="button" 
+                                    class="list-row-header two-line-header"
+                                    id="inv-header-${escapeHtml(rowKey)}"
+                                    data-id="${escapeHtml(rowKey)}"
+                                    aria-expanded="${isOpen ? 'true' : 'false'}"
+                                    aria-controls="inv-body-${escapeHtml(rowKey)}">
+                                <div class="list-row-content">
+                                    <div class="list-row-line1">
+                                        <span class="list-row-name break-anywhere"><i class="fas fa-network-wired" style="color: var(--primary);" aria-hidden="true"></i> ${escapeHtml(campaignName || 'Solar Investment')}</span>
+                                    </div>
+                                    <div class="list-row-line2">
+                                        <span class="list-row-date break-anywhere">${displayInvId}</span>
+                                        <span class="list-row-amount">₦${escapeHtml(displayInvested)}</span>
+                                        <span class="metric-badge list-row-pill">${escapeHtml(profitShare)}</span>
+                                        <span class="status ${statusClass} list-row-status">${escapeHtml(statusLabel)}</span>
+                                    </div>
+                                </div>
+                                <div class="list-row-chevron-wrapper">
+                                    <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                                </div>
+                            </button>
+                            <div class="list-row-body"
+                                 id="inv-body-${escapeHtml(rowKey)}"
+                                 role="region"
+                                 aria-labelledby="inv-header-${escapeHtml(rowKey)}"
+                                 aria-hidden="${isOpen ? 'false' : 'true'}">
+                                <div class="list-row-details">
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Investor Name</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(inv?.Name || 'N/A')}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Confirmed Capital</span>
+                                        <span class="list-row-detail-value">₦${escapeHtml(displayInvested)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Committed Pledge</span>
+                                        <span class="list-row-detail-value">₦${escapeHtml(displayPledged)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Profit Share</span>
+                                        <span class="list-row-detail-value"><span class="metric-badge" style="margin-top:0;">${escapeHtml(profitShare)}</span></span>
+                                    </div>
+                                </div>
+                                <div class="list-row-actions" style="margin-top: 0.75rem;">
+                                    <button class="btn btn-outline btn-show-breakdown" data-id="${escapeHtml(inv?.Inv_ID || inv?.inv_id || '')}" style="width: auto;">
+                                        <i class="fas fa-network-wired"></i> Investment Breakdown
+                                    </button>
+                                </div>
+                                <div class="list-row-config-id break-anywhere" style="font-size: 0.75rem; color: var(--muted); margin-top: 0.65rem; font-family: monospace;">
+                                    Reference ID: ${displayInvId}
+                                </div>
+                            </div>
                         </div>
-                        <div class="history-card-body">
-                            <div><strong>Investor Name:</strong> ${inv.Name}</div>
-                            <div><strong>Confirmed Capital:</strong> ₦${displayInvested}</div>
-                            <div><strong>Committed Pledge:</strong> ₦${displayPledged}</div>
-                            <div><strong>Dynamic Profit Share:</strong> <span class="metric-badge" style="margin-top:0;">${profitShare}</span></div>
-                        </div>
-                        <div class="history-card-actions" style="margin-top: 0.5rem;">
-                            <button class="btn btn-outline btn-show-breakdown" data-campaign="${campaignName}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto; height: auto; border-color: var(--primary); color: var(--primary); background: transparent;"><i class="fas fa-network-wired"></i> Investment Breakdown</button>
-                        </div>
-                    </div>
-                `;
+                    `;
+                } catch (rowErr) {
+                    console.error('[InvestorDashboard] Failed to render investment row:', rowErr, inv);
+                    html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+                }
             });
+            html += `</div>`;
         }
 
         // Pledges List
         html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-hand-holding-usd"></i> My Pending Pledges</h3>`;
-        const pendingPledges = invData.pledges.filter(p => String(p.Status || '').toLowerCase().trim() !== 'approved' && String(p.Status || '').toLowerCase().trim() !== 'confirmed');
+        const pendingPledges = (invData?.pledges || []).filter(p => String(p?.Status || '').toLowerCase().trim() !== 'approved' && String(p?.Status || '').toLowerCase().trim() !== 'confirmed');
         if (pendingPledges.length === 0) {
             html += `<p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 2rem;">No pending or unverified pledge commitments.</p>`;
         } else {
-            pendingPledges.forEach(p => {
-                const displayPledge = cleanNum(p.Pledge || 0).toLocaleString('en-NG');
-                html += `
-                    <div class="history-card" style="border-color: #fca5a5; margin-bottom: 1rem;">
-                        <div class="history-card-header">
-                            <span class="date">Submitted: ${p.Timestamp ? p.Timestamp.split('T')[0] : 'N/A'}</span>
-                            <span class="status status-submitted" style="background-color: #fef2f2; color: #b91c1c;">PENDING VERIFICATION</span>
+            html += `<div class="list-row-container" role="list">`;
+            pendingPledges.forEach((p, index) => {
+                try {
+                    const invId = p?.Inv_ID || p?.inv_id || '';
+                    const bank = p?.Bank || '';
+                    const rawPledge = cleanNum(p?.Pledge || p?.pledge || 0);
+                    const rowKey = buildDeterministicRowKey('cust-pledge', invId, bank, rawPledge, index);
+                    const isOpen = openCustomerInvestmentKeys.has(rowKey);
+                    const displayPledge = rawPledge.toLocaleString('en-NG');
+                    const submitDate = p?.Timestamp ? p.Timestamp.split('T')[0] : 'N/A';
+                    const displayInvId = invId ? escapeHtml(invId) : '<span style="color: var(--muted); font-style: italic;">No ID yet</span>';
+
+                    html += `
+                        <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${escapeHtml(rowKey)}" role="listitem">
+                            <button type="button" 
+                                    class="list-row-header two-line-header"
+                                    id="pledge-header-${escapeHtml(rowKey)}"
+                                    data-id="${escapeHtml(rowKey)}"
+                                    aria-expanded="${isOpen ? 'true' : 'false'}"
+                                    aria-controls="pledge-body-${escapeHtml(rowKey)}">
+                                <div class="list-row-content">
+                                    <div class="list-row-line1">
+                                        <span class="list-row-name break-anywhere">Pledge Commitment: ${escapeHtml(p?.Bank || 'Bank Transfer')}</span>
+                                    </div>
+                                    <div class="list-row-line2">
+                                        <span class="list-row-date break-anywhere">Submitted: ${escapeHtml(submitDate)}</span>
+                                        <span class="list-row-amount">₦${escapeHtml(displayPledge)}</span>
+                                        <span class="status status-pending list-row-status">Pending</span>
+                                    </div>
+                                </div>
+                                <div class="list-row-chevron-wrapper">
+                                    <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                                </div>
+                            </button>
+                            <div class="list-row-body"
+                                 id="pledge-body-${escapeHtml(rowKey)}"
+                                 role="region"
+                                 aria-labelledby="pledge-header-${escapeHtml(rowKey)}"
+                                 aria-hidden="${isOpen ? 'false' : 'true'}">
+                                <div class="list-row-details">
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Pledged Capital</span>
+                                        <span class="list-row-detail-value">₦${escapeHtml(displayPledge)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Payout Bank</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(p?.Bank || 'N/A')}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Account Number</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(p?.Account_Number || 'N/A')}</span>
+                                    </div>
+                                </div>
+                                <div class="list-row-actions" style="margin-top: 0.75rem;">
+                                    <button class="btn btn-outline btn-show-breakdown" data-id="${escapeHtml(p?.Inv_ID || p?.inv_id || '')}" style="width: auto;">
+                                        <i class="fas fa-network-wired"></i> Investment Breakdown
+                                    </button>
+                                </div>
+                                <div class="list-row-config-id break-anywhere" style="font-size: 0.75rem; color: var(--muted); margin-top: 0.65rem; font-family: monospace;">
+                                    Reference ID: ${displayInvId}
+                                </div>
+                            </div>
                         </div>
-                        <div class="history-card-body">
-                            <div><strong>Pledge ID:</strong> ${p.Inv_ID || 'N/A'}</div>
-                            <div><strong>Pledged Capital:</strong> ₦${displayPledge}</div>
-                            <div><strong>Payout Bank:</strong> ${p.Bank}</div>
-                            <div><strong>Account Number:</strong> ${p.Account_Number}</div>
-                        </div>
-                        <div class="history-card-actions" style="margin-top: 0.5rem;">
-                            <button class="btn btn-outline btn-show-breakdown" data-campaign="" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto; height: auto; border-color: var(--primary); color: var(--primary); background: transparent;"><i class="fas fa-network-wired"></i> Investment Breakdown</button>
-                        </div>
-                    </div>
-                `;
+                    `;
+                } catch (rowErr) {
+                    console.error('[InvestorDashboard] Failed to render pledge row:', rowErr, p);
+                    html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+                }
             });
+            html += `</div>`;
         }
 
         // Historical Payout Disbursements List
         html += `<h3 style="font-family: 'Fredoka', sans-serif; color: var(--primary); font-size: 1.2rem; margin: 2rem 0 1rem 0;"><i class="fas fa-receipt"></i> Historic Disbursement Receipts</h3>`;
-        if (invData.payouts.length === 0) {
+        const payoutsList = invData?.payouts || [];
+        if (payoutsList.length === 0) {
             html += `<p style="color: var(--muted); font-size: 0.9rem;">No chronological profit disbursements or payouts recorded yet.</p>`;
         } else {
-            invData.payouts.forEach(pay => {
-                const displayAmt = cleanNum(pay.Amount || 0).toLocaleString('en-NG');
-                html += `
-                    <div class="history-card" style="margin-bottom: 1rem;">
-                        <div class="history-card-header">
-                            <span class="date">Disbursed: ${pay.Date || 'N/A'}</span>
-                            <span class="status status-confirmed" style="background-color: #f0fdf4; color: #16a34a;">DISBURSED</span>
+            html += `<div class="list-row-container" role="list">`;
+            payoutsList.forEach((pay, index) => {
+                try {
+                    const invId = pay?.Inv_ID || pay?.inv_id || '';
+                    const name = pay?.Fullname || pay?.name || '';
+                    const rawAmt = cleanNum(pay?.Amount || pay?.amount || 0);
+                    const rowKey = buildDeterministicRowKey('cust-payout', invId, name, rawAmt, index);
+                    const isOpen = openCustomerInvestmentKeys.has(rowKey);
+                    const displayAmt = rawAmt.toLocaleString('en-NG');
+                    const disbDate = pay?.Date || pay?.date || 'N/A';
+                    const displayInvId = invId ? escapeHtml(invId) : '<span style="color: var(--muted); font-style: italic;">No ID yet</span>';
+
+                    html += `
+                        <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${escapeHtml(rowKey)}" role="listitem">
+                            <button type="button" 
+                                    class="list-row-header two-line-header"
+                                    id="pay-header-${escapeHtml(rowKey)}"
+                                    data-id="${escapeHtml(rowKey)}"
+                                    aria-expanded="${isOpen ? 'true' : 'false'}"
+                                    aria-controls="pay-body-${escapeHtml(rowKey)}">
+                                <div class="list-row-content">
+                                    <div class="list-row-line1">
+                                        <span class="list-row-name break-anywhere">Disbursement: ${escapeHtml(pay?.Fullname || 'Investor')}</span>
+                                    </div>
+                                    <div class="list-row-line2">
+                                        <span class="list-row-date break-anywhere">Disbursed: ${escapeHtml(disbDate)}</span>
+                                        <span class="list-row-amount" style="color: #16a34a;">₦${escapeHtml(displayAmt)}</span>
+                                        <span class="status status-confirmed list-row-status">Receipt issued</span>
+                                    </div>
+                                </div>
+                                <div class="list-row-chevron-wrapper">
+                                    <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                                </div>
+                            </button>
+                            <div class="list-row-body"
+                                 id="pay-body-${escapeHtml(rowKey)}"
+                                 role="region"
+                                 aria-labelledby="pay-header-${escapeHtml(rowKey)}"
+                                 aria-hidden="${isOpen ? 'false' : 'true'}">
+                                <div class="list-row-details">
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Payout Recipient</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(pay?.Fullname || 'N/A')}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Amount Paid</span>
+                                        <span class="list-row-detail-value break-anywhere" style="font-weight: 700; color: #16a34a;">₦${escapeHtml(displayAmt)}</span>
+                                    </div>
+                                </div>
+                                <div class="list-row-config-id break-anywhere" style="font-size: 0.75rem; color: var(--muted); margin-top: 0.65rem; font-family: monospace;">
+                                    Reference ID: ${displayInvId}
+                                </div>
+                            </div>
                         </div>
-                        <div class="history-card-body">
-                            <div><strong>Investor ID:</strong> ${pay.Inv_ID}</div>
-                            <div><strong>Payout Recipient:</strong> ${pay.Fullname}</div>
-                            <div><strong>Amount Paid:</strong> <strong style="color: #16a34a;">₦${displayAmt}</strong></div>
-                        </div>
-                    </div>
-                `;
+                    `;
+                } catch (rowErr) {
+                    console.error('[InvestorDashboard] Failed to render payout row:', rowErr, pay);
+                    html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+                }
             });
+            html += `</div>`;
         }
 
         container.innerHTML = html;
 
-        // Wire up show-breakdown buttons
-        container.querySelectorAll('.btn-show-breakdown').forEach(btn => {
+        // Wire accordion toggles
+        container.querySelectorAll('.list-row-header').forEach(btn => {
+            const toggle = () => {
+                const rowKey = btn.getAttribute('data-id');
+                const row = document.getElementById(`list-row-${rowKey}`);
+                const body = row ? row.querySelector('.list-row-body') : null;
+                if (!row || !body) return;
+                const willOpen = !row.classList.contains('is-open');
+                row.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+                if (willOpen) {
+                    openCustomerInvestmentKeys.add(rowKey);
+                } else {
+                    openCustomerInvestmentKeys.delete(rowKey);
+                }
+            };
+
             btn.addEventListener('click', (e) => {
                 e.preventDefault();
-                const campName = btn.getAttribute('data-campaign') || '';
-                openInvestmentBreakdownModal(campName);
+                toggle();
+            });
+
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
             });
         });
+
+        // Wire up show-breakdown buttons
+        container.querySelectorAll('.btn-show-breakdown').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                try {
+                    const investment = await getInvestorDashboardRecordById(id);
+                    if (!investment) throw new Error('This investment is no longer available.');
+                    const campaignName = investment['Investment Name'] || investment['Investment_Name'] || '';
+                    openInvestmentBreakdownModal(campaignName);
+                } catch (err) {
+                    alert('Could not load investment details: ' + err.message);
+                }
+            });
+        });
+    };
+
+    const getInvestorDashboardRecordById = async (id) => {
+        const findInvestment = data => [
+            ...(data && data.investments || []),
+            ...(data && data.pledges || [])
+        ].find(item => String(item.Inv_ID || item.id || '') === String(id));
+
+        let investment = findInvestment(state.loadedInvestorData);
+        if (investment) return investment;
+
+        const response = await adminFetch('/api/investor/me');
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to load investor data.');
+        state.loadedInvestorData = data;
+        investment = findInvestment(data);
+        return investment || null;
     };
 
     // Shared Status Badges Label Map & Resolver
     const STATUS_LABEL_MAP = {
         'SAVED': 'Saved',
-        'SURVEY_REQUESTED': 'Survey Requested',
-        'PENDING_APPROVAL': 'Pending Approval',
+        'SURVEY_REQUESTED': 'Requested',
+        'AWAITING_RSVP': 'Action needed',
         'CONFIRMED': 'Confirmed',
+        'PENDING_APPROVAL': 'Pending',
         'INVOICED': 'Invoiced',
-        'RECEIPT_ISSUED': 'Receipt Issued',
-        'DENIED': 'Denied'
+        'RECEIPT_ISSUED': 'Receipt issued',
+        'DENIED': 'Declined',
+        'CANCELLED': 'Cancelled',
+        'SUBMITTED': 'Submitted',
+        'PAYMENT_RECEIVED': 'Payment received'
     };
 
     const getStatusBadgeInfo = (rawStatus) => {
@@ -1577,13 +1837,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         let statusClass = 'status-submitted';
-        if (raw === 'CONFIRMED' || raw === 'RECEIPT_ISSUED') {
+        if (raw === 'CONFIRMED' || raw === 'RECEIPT_ISSUED' || raw === 'PAYMENT_RECEIVED') {
             statusClass = 'status-confirmed';
-        } else if (raw === 'INVOICED') {
+        } else if (raw === 'INVOICED' || raw === 'SUBMITTED') {
             statusClass = 'status-invoiced';
-        } else if (raw === 'PENDING_APPROVAL') {
+        } else if (raw === 'PENDING_APPROVAL' || raw === 'AWAITING_RSVP' || raw === 'SURVEY_REQUESTED' || raw === 'PENDING') {
             statusClass = 'status-pending';
-        } else if (raw === 'DENIED') {
+        } else if (raw === 'DENIED' || raw === 'CANCELLED') {
             statusClass = 'status-denied';
         }
 
@@ -1595,11 +1855,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const openLedgerRowKeys = new Set();
     const openAdminConfigKeys = new Set();
+    const openCustomerSurveyKeys = new Set();
+    const openCustomerConfigKeys = new Set();
+    const customerSurveyInteractionTracked = new Set();
+    const openCustomerInvestmentKeys = new Set();
 
     const renderAdminInvestorPortal = (data) => {
         const container = document.getElementById('admin-investors-list');
         if (!container) return;
 
+        state.loadedAdminInvestors = data;
         let html = '';
 
         const cleanNum = (val) => {
@@ -1620,17 +1885,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 html += `
                     <div class="history-card" style="border-color: #fdba74; margin-bottom: 1rem;">
                         <div class="history-card-header">
-                            <span class="date">ID: ${reg.Inv_ID} | Submitted: ${reg.Timestamp ? reg.Timestamp.split('T')[0] : 'N/A'}</span>
+                            <span class="date">ID: ${escapeHtml(reg.Inv_ID)} | Submitted: ${escapeHtml(reg.Timestamp ? reg.Timestamp.split('T')[0] : 'N/A')}</span>
                             <span class="status status-submitted">PENDING</span>
                         </div>
                         <div class="history-card-body">
-                            <div><strong>Investor Name:</strong> ${reg.Full_Name || reg.Name || 'N/A'}</div>
-                            <div><strong>Email:</strong> ${reg.Email}</div>
-                            <div><strong>Pledged Capital:</strong> ₦${displayPledge}</div>
-                            <div><strong>Payout Details:</strong> ${reg.Bank} (${reg.Account_Number})</div>
+                            <div><strong>Investor Name:</strong> ${escapeHtml(reg.Full_Name || reg.Name || 'N/A')}</div>
+                            <div><strong>Email:</strong> ${escapeHtml(reg.Email)}</div>
+                            <div><strong>Pledged Capital:</strong> ₦${escapeHtml(displayPledge)}</div>
+                            <div><strong>Payout Details:</strong> ${escapeHtml(reg.Bank)} (${escapeHtml(reg.Account_Number)})</div>
                         </div>
                         <div class="history-card-actions" style="margin-top: 0.5rem;">
-                            <button class="btn btn-primary btn-approve-investor" data-id="${reg.Inv_ID}" data-email="${reg.Email}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto;"><i class="fas fa-check-circle"></i> Approve Pledge Slot</button>
+                            <button class="btn btn-primary btn-approve-investor" data-id="${escapeHtml(reg.Inv_ID)}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto;"><i class="fas fa-check-circle"></i> Approve Pledge Slot</button>
                         </div>
                     </div>
                 `;
@@ -1644,72 +1909,79 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             html += `<div class="list-row-container" role="list">`;
             data.breakdowns.forEach((bkdwn, index) => {
-                const rowKey = bkdwn.id || bkdwn.docId || bkdwn._id || `inv-row-${index}`;
-                const isOpen = openLedgerRowKeys.has(rowKey);
-                const displayInvested = cleanNum(bkdwn.Invested || bkdwn.invested || 0).toLocaleString('en-NG');
-                const displayPledged = cleanNum(bkdwn.Pledged || bkdwn.pledged || 0).toLocaleString('en-NG');
-                const displayName = bkdwn.Name || 'Unnamed Investor';
-                const displayId = bkdwn.Inv_ID ? bkdwn.Inv_ID : '';
-                const profitShare = bkdwn.Profit_Share || '0%';
-                const email = bkdwn.Email || bkdwn.email || 'N/A';
+                try {
+                    const invId = bkdwn.Inv_ID || bkdwn.inv_id || '';
+                    const displayName = bkdwn.Name || 'Unnamed Investor';
+                    const amount = cleanNum(bkdwn.Invested || bkdwn.invested || 0);
+                    const rowKey = buildDeterministicRowKey('admin-ledger', invId, displayName, amount, index);
+                    const isOpen = openLedgerRowKeys.has(rowKey);
+                    const displayInvested = amount.toLocaleString('en-NG');
+                    const displayPledged = cleanNum(bkdwn.Pledged || bkdwn.pledged || 0).toLocaleString('en-NG');
+                    const displayId = invId ? escapeHtml(invId) : '<span style="color: var(--muted); font-style: italic;">No ID yet</span>';
+                    const profitShare = bkdwn.Profit_Share || '0%';
+                    const email = bkdwn.Email || bkdwn.email || 'N/A';
 
-                html += `
-                    <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${rowKey}" role="listitem">
-                        <button type="button" 
-                                class="list-row-header" 
-                                id="ledger-header-${rowKey}" 
-                                aria-expanded="${isOpen ? 'true' : 'false'}" 
-                                aria-controls="ledger-body-${rowKey}"
-                                data-row-key="${rowKey}">
-                            <div class="list-row-content">
-                                <div class="list-row-line1">
-                                    ${displayId ? `<span class="list-row-id">${displayId}</span><span class="list-row-id-sep"> · </span>` : ''}
-                                    <span class="list-row-name">${displayName}</span>
+                    html += `
+                        <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${escapeHtml(rowKey)}" role="listitem">
+                            <button type="button" 
+                                    class="list-row-header" 
+                                    id="ledger-header-${escapeHtml(rowKey)}"
+                                    aria-expanded="${isOpen ? 'true' : 'false'}" 
+                                    aria-controls="ledger-body-${escapeHtml(rowKey)}"
+                                    data-id="${escapeHtml(rowKey)}">
+                                <div class="list-row-content">
+                                    <div class="list-row-line1">
+                                        <span class="list-row-id break-anywhere">${displayId}</span><span class="list-row-id-sep"> · </span>
+                                        <span class="list-row-name break-anywhere">${escapeHtml(displayName)}</span>
+                                    </div>
+                                    <div class="list-row-line2">
+                                        <span class="list-row-amount">₦${escapeHtml(displayInvested)}</span>
+                                        <span class="metric-badge list-row-pill">${escapeHtml(profitShare)}</span>
+                                        <span class="status status-confirmed list-row-status">ACTIVE</span>
+                                    </div>
                                 </div>
-                                <div class="list-row-line2">
-                                    <span class="list-row-amount">₦${displayInvested}</span>
-                                    <span class="metric-badge list-row-pill">${profitShare}</span>
-                                    <span class="status status-confirmed list-row-status">ACTIVE</span>
+                                <div class="list-row-chevron-wrapper">
+                                    <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
                                 </div>
-                            </div>
-                            <div class="list-row-chevron-wrapper">
-                                <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
-                            </div>
-                        </button>
-                        <div class="list-row-body" 
-                             id="ledger-body-${rowKey}" 
-                             role="region" 
-                             aria-labelledby="ledger-header-${rowKey}"
-                             aria-hidden="${isOpen ? 'false' : 'true'}">
-                            <div class="list-row-details">
-                                <div class="list-row-detail-item">
-                                    <span class="list-row-detail-label">Investor Name:</span>
-                                    <span class="list-row-detail-value">${displayName}</span>
+                            </button>
+                            <div class="list-row-body" 
+                                 id="ledger-body-${escapeHtml(rowKey)}"
+                                 role="region" 
+                                 aria-labelledby="ledger-header-${escapeHtml(rowKey)}"
+                                 aria-hidden="${isOpen ? 'false' : 'true'}">
+                                <div class="list-row-details">
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Investor Name:</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(displayName)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Email:</span>
+                                        <span class="list-row-detail-value list-row-email email-text break-anywhere">${escapeHtml(email)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Pledged Commitment:</span>
+                                        <span class="list-row-detail-value">₦${escapeHtml(displayPledged)}</span>
+                                    </div>
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Investment ID:</span>
+                                        <span class="list-row-detail-value break-anywhere">${displayId}</span>
+                                    </div>
+                                    ${bkdwn['Investment Name'] ? `
+                                    <div class="list-row-detail-item">
+                                        <span class="list-row-detail-label">Campaign:</span>
+                                        <span class="list-row-detail-value break-anywhere">${escapeHtml(bkdwn['Investment Name'])}</span>
+                                    </div>` : ''}
                                 </div>
-                                <div class="list-row-detail-item">
-                                    <span class="list-row-detail-label">Email:</span>
-                                    <span class="list-row-detail-value">${email}</span>
+                                <div class="list-row-actions">
+                                    <button type="button" class="btn btn-outline btn-payout-investor" data-id="${escapeHtml(bkdwn.Inv_ID || bkdwn.id || bkdwn.docId || bkdwn._id || '')}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto; border-color: #16a34a; color: #16a34a; background: transparent;"><i class="fas fa-hand-holding-usd"></i> Issue Profit Payout</button>
                                 </div>
-                                <div class="list-row-detail-item">
-                                    <span class="list-row-detail-label">Pledged Commitment:</span>
-                                    <span class="list-row-detail-value">₦${displayPledged}</span>
-                                </div>
-                                <div class="list-row-detail-item">
-                                    <span class="list-row-detail-label">Investment ID:</span>
-                                    <span class="list-row-detail-value">${displayId || 'N/A'}</span>
-                                </div>
-                                ${bkdwn['Investment Name'] ? `
-                                <div class="list-row-detail-item">
-                                    <span class="list-row-detail-label">Campaign:</span>
-                                    <span class="list-row-detail-value">${bkdwn['Investment Name']}</span>
-                                </div>` : ''}
-                            </div>
-                            <div class="list-row-actions">
-                                <button type="button" class="btn btn-outline btn-payout-investor" data-id="${bkdwn.Inv_ID || ''}" data-name="${bkdwn.Name || ''}" data-email="${bkdwn.Email || bkdwn.email || ''}" style="width: auto; padding: 0.4rem 0.85rem; font-size: 0.8rem; height: auto; border-color: #16a34a; color: #16a34a; background: transparent;"><i class="fas fa-hand-holding-usd"></i> Issue Profit Payout</button>
                             </div>
                         </div>
-                    </div>
-                `;
+                    `;
+                } catch (rowErr) {
+                    console.error('[AdminInvestor] Failed to render breakdown row:', rowErr, bkdwn);
+                    html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+                }
             });
             html += `</div>`;
         }
@@ -1724,13 +1996,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 html += `
                     <div class="history-card" style="margin-bottom: 1rem;">
                         <div class="history-card-header">
-                            <span class="date">Disbursed Date: ${pay.Date}</span>
+                            <span class="date">Disbursed Date: ${escapeHtml(pay.Date)}</span>
                             <span class="status status-confirmed" style="background-color: #f0fdf4; color: #16a34a;">DISBURSED</span>
                         </div>
                         <div class="history-card-body">
-                            <div><strong>Recipient ID:</strong> ${pay.Inv_ID}</div>
-                            <div><strong>Full Name:</strong> ${pay.Fullname}</div>
-                            <div><strong>Amount:</strong> <strong style="color: #16a34a;">₦${displayAmt}</strong></div>
+                            <div><strong>Recipient ID:</strong> ${escapeHtml(pay.Inv_ID)}</div>
+                            <div><strong>Full Name:</strong> ${escapeHtml(pay.Fullname)}</div>
+                            <div><strong>Amount:</strong> <strong style="color: #16a34a;">₦${escapeHtml(displayAmt)}</strong></div>
                         </div>
                     </div>
                 `;
@@ -1742,7 +2014,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Wire up accordion toggle on list-row-header
         container.querySelectorAll('.list-row-header').forEach(btn => {
             const toggle = () => {
-                const rowKey = btn.getAttribute('data-row-key');
+                const rowKey = btn.getAttribute('data-id');
                 const row = document.getElementById(`list-row-${rowKey}`);
                 const body = document.getElementById(`ledger-body-${rowKey}`);
                 if (!row || !body) return;
@@ -1774,7 +2046,18 @@ document.addEventListener('DOMContentLoaded', () => {
         container.querySelectorAll('.btn-approve-investor').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const id = btn.getAttribute('data-id');
-                const email = btn.getAttribute('data-email');
+                let record;
+                try {
+                    record = await getAdminInvestorRecordById('registrations', id);
+                } catch (err) {
+                    alert('Could not load investor registration: ' + err.message);
+                    return;
+                }
+                if (!record) {
+                    alert('This investor registration is no longer available.');
+                    return;
+                }
+                const email = record.Email;
                 if (!confirm(`Are you sure you want to approve the solar crowd-investment pledge slot for ID ${id} (${email})?`)) return;
 
                 btn.disabled = true;
@@ -1802,8 +2085,19 @@ document.addEventListener('DOMContentLoaded', () => {
         container.querySelectorAll('.btn-payout-investor').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 const id = btn.getAttribute('data-id');
-                const name = btn.getAttribute('data-name');
-                const email = btn.getAttribute('data-email');
+                let record;
+                try {
+                    record = await getAdminInvestorRecordById('breakdowns', id);
+                } catch (err) {
+                    alert('Could not load investor account: ' + err.message);
+                    return;
+                }
+                if (!record) {
+                    alert('This investor account is no longer available.');
+                    return;
+                }
+                const name = record.Name || record.name || '';
+                const email = record.Email || record.email || '';
                 
                 const amtPrompt = prompt(`Enter disbursement profit payout amount for ${name} (ID: ${id}) in Naira (₦):`);
                 if (amtPrompt === null) return;
@@ -1843,11 +2137,31 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await adminFetch('/api/admin/investors');
             const data = await res.json();
             if (data.success) {
+                state.loadedAdminInvestors = data;
                 renderAdminInvestorPortal(data);
             }
         } catch (err) {
             console.error('Failed to load admin investor list:', err);
         }
+    };
+
+    const getAdminInvestorRecordById = async (collection, id) => {
+        const findRecord = (data) => {
+            const records = data && data[collection] || [];
+            return records.find(record => String(
+                record.Inv_ID || record.id || record.docId || record._id || ''
+            ) === String(id));
+        };
+
+        let record = findRecord(state.loadedAdminInvestors);
+        if (record) return record;
+
+        const response = await adminFetch('/api/admin/investors');
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to load investor data.');
+        state.loadedAdminInvestors = data;
+        record = findRecord(data);
+        return record || null;
     };
 
     const loadAdminGiftPowerList = async () => {
@@ -1863,13 +2177,15 @@ document.addEventListener('DOMContentLoaded', () => {
             renderAdminGiftPowerList(data.submissions || []);
         } catch (err) {
             console.error('[Admin] Error loading Gift Power leads:', err);
-            container.innerHTML = `<div style="text-align: center; color: #ef4444; padding: 2rem;"><i class="fas fa-exclamation-circle"></i> ${err.message}</div>`;
+            container.innerHTML = `<div style="text-align: center; color: #ef4444; padding: 2rem;"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(err.message)}</div>`;
         }
     };
 
     const renderAdminGiftPowerList = (submissions) => {
         const container = document.getElementById('admin-gift-power-list');
         if (!container) return;
+
+        state.loadedGiftPowerSubmissions = submissions;
 
         if (submissions.length === 0) {
             container.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 3rem 1rem; border: 1px dashed var(--border-color); border-radius: 8px; background-color: #fff;"><p style="font-size: 0.95rem; font-weight: 600; margin: 0;">No Gift Power submissions found.</p></div>`;
@@ -1925,7 +2241,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Notes feed
             const notesArray = lead.adminNotes ? lead.adminNotes.split('\n') : [];
             const notesFeed = notesArray.length > 0 ? notesArray.map(note => `
-                <div style="font-size: 0.8rem; background-color: var(--bg-canvas); padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-color); color: var(--text-dark); margin-bottom: 0.35rem; line-height: 1.4; word-break: break-word;">${note}</div>
+                <div style="font-size: 0.8rem; background-color: var(--bg-canvas); padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-color); color: var(--text-dark); margin-bottom: 0.35rem; line-height: 1.4; word-break: break-word; white-space: pre-wrap;">${escapeHtml(note)}</div>
             `).join('') : '<p style="font-size: 0.8rem; color: var(--muted); margin: 0; font-style: italic; padding: 0.5rem 0;">No staff notes recorded yet.</p>';
 
             // Follow-up meeting history
@@ -1935,7 +2251,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const schedDate = new Date(m.requestedTimeSlot).toLocaleDateString('en-US', {
                         weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
                     });
-                    return `<div style="font-size: 0.8rem; color: var(--primary); font-weight: 600; margin-bottom: 0.25rem;"><i class="fas fa-calendar-check"></i> ${schedDate} <span style="font-weight: 400; color: var(--muted); font-size: 0.75rem;">(Scheduled by ${m.scheduledBy.split('@')[0]})</span></div>`;
+                    return `<div style="font-size: 0.8rem; color: var(--primary); font-weight: 600; margin-bottom: 0.25rem;"><i class="fas fa-calendar-check"></i> ${escapeHtml(schedDate)} <span style="font-weight: 400; color: var(--muted); font-size: 0.75rem;">(Scheduled by ${escapeHtml(String(m.scheduledBy || '').split('@')[0])})</span></div>`;
                 }).join('');
                 followupHistoryFeed = `
                     <div style="margin-top: 0.75rem; border-top: 1px dashed var(--border-color); padding-top: 0.75rem;">
@@ -1949,15 +2265,15 @@ document.addEventListener('DOMContentLoaded', () => {
             card.innerHTML = `
                 <div class="gp-compact-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%; user-select: none;">
                     <div style="flex: 1; min-width: 0; padding-right: 0.5rem;">
-                        <strong style="color: var(--primary); font-size: 1.05rem; font-family:'Fredoka',sans-serif; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${lead.fullName}</strong>
+                        <strong style="color: var(--primary); font-size: 1.05rem; font-family:'Fredoka',sans-serif; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(lead.fullName)}</strong>
                         <div style="font-size: 0.75rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                            <i class="fas fa-map-marker-alt" style="color: var(--primary); margin-right: 3px;"></i> ${lead.location}
+                            <i class="fas fa-map-marker-alt" style="color: var(--primary); margin-right: 3px;"></i> ${escapeHtml(lead.location)}
                             <span style="margin: 0 4px; color: var(--border-color);">|</span>
                             <i class="fas fa-clock" style="color: var(--primary); margin-right: 3px;"></i> ${shortDate}
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-                        <span class="status" style="background-color: ${statusInfo.bg}; color: ${statusInfo.color}; border: 1px solid ${statusInfo.border}; padding: 0.35rem 0.65rem; font-size: 0.7rem; border-radius: 4px; font-weight: 700; display: inline-block;">${statusInfo.label}</span>
+                        <span class="status" style="background-color: ${statusInfo.bg}; color: ${statusInfo.color}; border: 1px solid ${statusInfo.border}; padding: 0.35rem 0.65rem; font-size: 0.7rem; border-radius: 4px; font-weight: 700; display: inline-block;">${escapeHtml(statusInfo.label)}</span>
                         <i class="fas fa-chevron-down gp-expand-icon" style="color: var(--primary); transition: transform 0.3s ease; width: 16px; text-align: center;"></i>
                     </div>
                 </div>
@@ -1969,14 +2285,14 @@ document.addEventListener('DOMContentLoaded', () => {
                         
                         <!-- Extra Details Grid -->
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; font-size: 0.85rem; color: var(--text-dark); margin-bottom: 1rem; border-bottom: 1px dashed var(--border-color); padding-bottom: 1rem;">
-                            <div><i class="fas fa-envelope fa-fw" style="color: var(--primary);"></i> <strong>Email:</strong> ${lead.email}</div>
-                            <div><i class="fas fa-user-friends fa-fw" style="color: var(--primary);"></i> <strong>Sponsor Type:</strong> ${lead.sponsorType}${lead.organizationName ? ` — ${lead.organizationName}` : ''}</div>
-                            <div><i class="fas fa-history fa-fw" style="color: var(--primary);"></i> <strong>Submitted:</strong> ${fullFormattedDate}</div>
-                            <div><i class="fas fa-calendar-check fa-fw" style="color: var(--primary);"></i> <strong>Initial Consultation:</strong> <strong style="color: var(--primary);">${meetingDate}</strong></div>
+                            <div><i class="fas fa-envelope fa-fw" style="color: var(--primary);"></i> <strong>Email:</strong> ${escapeHtml(lead.email)}</div>
+                            <div><i class="fas fa-user-friends fa-fw" style="color: var(--primary);"></i> <strong>Sponsor Type:</strong> ${escapeHtml(lead.sponsorType)}${lead.organizationName ? ` — ${escapeHtml(lead.organizationName)}` : ''}</div>
+                            <div><i class="fas fa-history fa-fw" style="color: var(--primary);"></i> <strong>Submitted:</strong> ${escapeHtml(fullFormattedDate)}</div>
+                            <div><i class="fas fa-calendar-check fa-fw" style="color: var(--primary);"></i> <strong>Initial Consultation:</strong> <strong style="color: var(--primary);">${escapeHtml(meetingDate)}</strong></div>
                         </div>
 
                         <!-- Project Summary Block -->
-                        <div style="background-color: var(--bg-canvas); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-dark); white-space: pre-wrap; margin-bottom: 1rem;"><strong>Project Summary:</strong>\n${lead.projectSummary}</div>
+                        <div style="background-color: var(--bg-canvas); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; font-size: 0.9rem; line-height: 1.5; color: var(--text-dark); white-space: pre-wrap; margin-bottom: 1rem;"><strong>Project Summary:</strong>\n${escapeHtml(lead.projectSummary)}</div>
                         
                         <!-- Notification badges -->
                         <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
@@ -1994,18 +2310,18 @@ document.addEventListener('DOMContentLoaded', () => {
                                 ${notesFeed}
                             </div>
                             <div style="display: flex; gap: 0.5rem;">
-                                <input type="text" class="form-input note-input-${lead.id}" placeholder="Enter staff comment or progress updates..." style="font-size: 0.8rem; padding: 0.5rem 0.75rem; height: auto;">
-                                <button class="btn btn-primary btn-save-gift-note" data-id="${lead.id}" style="width: auto; padding: 0.5rem 1rem; font-size: 0.8rem; height: auto; background-color: var(--primary); display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-save"></i> Save Comment</button>
+                                <input type="text" class="form-input note-input" data-id="${escapeHtml(lead.id)}" placeholder="Enter staff comment or progress updates..." style="font-size: 0.8rem; padding: 0.5rem 0.75rem; height: auto;">
+                                <button class="btn btn-primary btn-save-gift-note" data-id="${escapeHtml(lead.id)}" style="width: auto; padding: 0.5rem 1rem; font-size: 0.8rem; height: auto; background-color: var(--primary); display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-save"></i> Save Comment</button>
                             </div>
                         </div>
 
                         <!-- Collapsible Follow-up Scheduler Panel -->
-                        <div class="followup-scheduler-${lead.id}" style="display: none; margin-top: 1rem; background: var(--primary-light); border: 1px dashed var(--primary); border-radius: 8px; padding: 1rem;">
+                        <div class="followup-scheduler" data-id="${escapeHtml(lead.id)}" style="display: none; margin-top: 1rem; background: var(--primary-light); border: 1px dashed var(--primary); border-radius: 8px; padding: 1rem;">
                             <h4 style="font-family:'Fredoka',sans-serif; font-size: 0.95rem; margin-top: 0; margin-bottom: 0.5rem; color: var(--primary);"><i class="fas fa-calendar-plus"></i> Schedule Follow-up Virtual Consultation</h4>
                             <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0; margin-bottom: 0.75rem;">This will automatically schedule a new virtual consultation slot inside the Google Calendar database and dispatch the invite to the sponsor.</p>
                             <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                                <input type="date" class="form-input followup-date-${lead.id}" style="font-size: 0.8rem; padding: 0.4rem 0.75rem; width: auto; height: auto;">
-                                <select class="form-input followup-time-${lead.id}" style="font-size: 0.8rem; padding: 0.4rem 0.75rem; width: auto; height: auto;">
+                                <input type="date" class="form-input followup-date" data-id="${escapeHtml(lead.id)}" style="font-size: 0.8rem; padding: 0.4rem 0.75rem; width: auto; height: auto;">
+                                <select class="form-input followup-time" data-id="${escapeHtml(lead.id)}" style="font-size: 0.8rem; padding: 0.4rem 0.75rem; width: auto; height: auto;">
                                     <option value="09:00">09:00 AM WAT</option>
                                     <option value="10:00">10:00 AM WAT</option>
                                     <option value="11:00">11:00 AM WAT</option>
@@ -2020,8 +2336,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                     <option value="20:00">08:00 PM WAT</option>
                                     <option value="21:00">09:00 PM WAT</option>
                                 </select>
-                                <button class="btn btn-primary btn-submit-followup" data-id="${lead.id}" style="width: auto; padding: 0.4rem 1rem; font-size: 0.8rem; height: auto; background-color: var(--primary);"><i class="fas fa-calendar-check"></i> Book Meeting & Invite</button>
-                                <button class="btn btn-outline btn-cancel-followup" data-id="${lead.id}" style="width: auto; padding: 0.4rem 1rem; font-size: 0.8rem; height: auto; color: var(--text-muted); border-color: var(--border-color);">Cancel</button>
+                                <button class="btn btn-primary btn-submit-followup" data-id="${escapeHtml(lead.id)}" style="width: auto; padding: 0.4rem 1rem; font-size: 0.8rem; height: auto; background-color: var(--primary);"><i class="fas fa-calendar-check"></i> Book Meeting & Invite</button>
+                                <button class="btn btn-outline btn-cancel-followup" data-id="${escapeHtml(lead.id)}" style="width: auto; padding: 0.4rem 1rem; font-size: 0.8rem; height: auto; color: var(--text-muted); border-color: var(--border-color);">Cancel</button>
                             </div>
                         </div>
 
@@ -2031,7 +2347,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="history-card-actions" style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; margin-top: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
                         <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                             <strong style="font-size: 0.8rem; color: var(--text-dark);"><i class="fas fa-tasks"></i> Update Status:</strong>
-                            <select class="form-input status-select-${lead.id}" style="width: auto; height: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; border-radius: 4px; border: 1px solid var(--border-color);">
+                            <select class="form-input status-select" data-id="${escapeHtml(lead.id)}" style="width: auto; height: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; border-radius: 4px; border: 1px solid var(--border-color);">
                                 <option value="prospect" ${lead.status === 'prospect' ? 'selected' : ''}>Prospect</option>
                                 <option value="nurturing" ${lead.status === 'nurturing' ? 'selected' : ''}>Nurturing</option>
                                 <option value="committed_to_pay" ${lead.status === 'committed_to_pay' ? 'selected' : ''}>Committed to Pay</option>
@@ -2040,9 +2356,9 @@ document.addEventListener('DOMContentLoaded', () => {
                                 <option value="closed_lost" ${lead.status === 'closed_lost' ? 'selected' : ''}>Closed Lost</option>
                                 <option value="followup_scheduled" ${lead.status === 'followup_scheduled' ? 'selected' : ''}>Follow-up Scheduled</option>
                             </select>
-                            <button class="btn btn-primary btn-update-gift-status" data-id="${lead.id}" style="width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; height: auto; background-color: var(--primary); display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-save"></i> Save Status</button>
+                            <button class="btn btn-primary btn-update-gift-status" data-id="${escapeHtml(lead.id)}" style="width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; height: auto; background-color: var(--primary); display: flex; align-items: center; gap: 0.25rem;"><i class="fas fa-save"></i> Save Status</button>
                         </div>
-                        <button class="btn btn-secondary btn-trigger-followup" data-id="${lead.id}" style="width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; height: auto;"><i class="fas fa-calendar-plus"></i> Book Follow-up</button>
+                        <button class="btn btn-secondary btn-trigger-followup" data-id="${escapeHtml(lead.id)}" style="width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; height: auto;"><i class="fas fa-calendar-plus"></i> Book Follow-up</button>
                     </div>
 
                 </div>
@@ -2074,14 +2390,16 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const leadId = btn.getAttribute('data-id');
-                const selectBox = container.querySelector(`.status-select-${leadId}`);
-                const selectedStatus = selectBox ? selectBox.value : 'prospect';
+                const selectBox = findByDataId(container, '.status-select', leadId);
 
                 btn.disabled = true;
                 const originalBtnText = btn.innerHTML;
                 btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
 
                 try {
+                    const lead = await getGiftPowerLeadById(leadId);
+                    if (!lead || !selectBox) throw new Error('This Gift Power lead is no longer available.');
+                    const selectedStatus = selectBox.value;
                     const response = await adminFetch('/api/admin/gift-power/update-status', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -2105,19 +2423,17 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const leadId = btn.getAttribute('data-id');
-                const noteInput = container.querySelector(`.note-input-${leadId}`);
-                const noteText = noteInput ? noteInput.value.trim() : '';
-
-                if (!noteText) {
-                    alert('Please enter a note before saving.');
-                    return;
-                }
+                const noteInput = findByDataId(container, '.note-input', leadId);
 
                 btn.disabled = true;
                 const originalBtnText = btn.innerHTML;
                 btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Saving...`;
 
                 try {
+                    const lead = await getGiftPowerLeadById(leadId);
+                    if (!lead || !noteInput) throw new Error('This Gift Power lead is no longer available.');
+                    const noteText = noteInput.value.trim();
+                    if (!noteText) throw new Error('Please enter a note before saving.');
                     const response = await adminFetch('/api/admin/gift-power/append-note', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -2138,27 +2454,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Wire click handler for unfolding Followup Scheduler panel
         container.querySelectorAll('.btn-trigger-followup').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const leadId = btn.getAttribute('data-id');
-                const panel = container.querySelector(`.followup-scheduler-${leadId}`);
-                if (panel) {
+                try {
+                    const lead = await getGiftPowerLeadById(leadId);
+                    if (!lead) throw new Error('This Gift Power lead is no longer available.');
+                    const panel = findByDataId(container, '.followup-scheduler', leadId);
+                    if (!panel) throw new Error('The follow-up scheduler is no longer available.');
                     const isHidden = panel.style.display === 'none';
                     panel.style.display = isHidden ? 'block' : 'none';
                     if (isHidden) {
                         panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                     }
+                } catch (err) {
+                    alert('Could not load Gift Power lead: ' + err.message);
                 }
             });
         });
 
         // Wire click handler for Cancel Follow-up Panel close
         container.querySelectorAll('.btn-cancel-followup').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const leadId = btn.getAttribute('data-id');
-                const panel = container.querySelector(`.followup-scheduler-${leadId}`);
-                if (panel) panel.style.display = 'none';
+                try {
+                    const lead = await getGiftPowerLeadById(leadId);
+                    if (!lead) throw new Error('This Gift Power lead is no longer available.');
+                    const panel = findByDataId(container, '.followup-scheduler', leadId);
+                    if (panel) panel.style.display = 'none';
+                } catch (err) {
+                    alert('Could not load Gift Power lead: ' + err.message);
+                }
             });
         });
 
@@ -2167,22 +2494,20 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const leadId = btn.getAttribute('data-id');
-                const dateVal = container.querySelector(`.followup-date-${leadId}`).value;
-                const timeVal = container.querySelector(`.followup-time-${leadId}`).value;
-
-                if (!dateVal) {
-                    alert('Please select a valid date for the follow-up meeting.');
-                    return;
-                }
-
-                // Compile combined ISO slot
-                const requestedTimeSlot = `${dateVal}T${timeVal}:00.000Z`;
+                const dateInput = findByDataId(container, '.followup-date', leadId);
+                const timeInput = findByDataId(container, '.followup-time', leadId);
 
                 btn.disabled = true;
                 const originalBtnText = btn.innerHTML;
                 btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Scheduling...`;
 
                 try {
+                    const lead = await getGiftPowerLeadById(leadId);
+                    if (!lead || !dateInput || !timeInput) throw new Error('This Gift Power lead is no longer available.');
+                    const dateVal = dateInput.value;
+                    const timeVal = timeInput.value;
+                    if (!dateVal) throw new Error('Please select a valid date for the follow-up meeting.');
+                    const requestedTimeSlot = `${dateVal}T${timeVal}:00.000Z`;
                     const response = await adminFetch('/api/admin/gift-power/book-followup', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -2200,6 +2525,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
         });
+    };
+
+    const getGiftPowerLeadById = async (id) => {
+        const findLead = submissions => (submissions || [])
+            .find(lead => String(lead.id) === String(id));
+
+        let lead = findLead(state.loadedGiftPowerSubmissions);
+        if (lead) return lead;
+
+        const response = await adminFetch('/api/admin/gift-power-submissions');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to load Gift Power submissions.');
+        state.loadedGiftPowerSubmissions = data.submissions || [];
+        lead = findLead(state.loadedGiftPowerSubmissions);
+        return lead || null;
     };
 
     const loadPortalData = async (user) => {
@@ -2225,7 +2565,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // Welcome name and role in Admin Control Console
             const elWelcomeMsg = document.getElementById('admin-welcome-msg');
             if (elWelcomeMsg) {
-                elWelcomeMsg.innerHTML = `<i class="fas fa-user-circle"></i> Welcome, ${user.firstName || 'Staff'}! (${user.role})`;
+                elWelcomeMsg.innerHTML = `<i class="fas fa-user-circle"></i> Welcome, ${escapeHtml(user.firstName || 'Staff')}! (${escapeHtml(user.role)})`;
             }
 
             const tabApprovals = document.getElementById('admin-tab-approvals');
@@ -2290,6 +2630,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
             const history = data.history || [];
 
+            state.loadedCustomerConfigs = history;
             state.historyCount = history.length;
 
             renderSavedConfigsList(history);
@@ -2304,66 +2645,193 @@ document.addEventListener('DOMContentLoaded', () => {
         const listContainer = document.getElementById('saved-configs-list');
         if (!listContainer) return;
 
-        if (history.length === 0) {
+        state.loadedCustomerConfigs = history || [];
+
+        if (!history || history.length === 0) {
             listContainer.innerHTML = '<p style="font-size: 0.9rem; color: var(--muted); padding: 0.5rem 0;">No saved configurations found.</p>';
             return;
         }
 
-        listContainer.innerHTML = '';
-        history.forEach(cfg => {
-            const card = document.createElement('div');
-            card.className = 'history-card';
+        let html = '<div class="list-row-container" role="list">';
+        history.forEach((cfg, idx) => {
+            try {
+                const rowKey = cfg?.configId || `saved-cfg-${idx}`;
+                const isOpen = openCustomerConfigKeys.has(rowKey);
 
-            const formattedDate = new Date(cfg.createdAt).toLocaleDateString('en-US', {
-                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                const createdDate = cfg?.createdAt ? new Date(cfg.createdAt) : null;
+                const formattedDate = createdDate && !isNaN(createdDate.getTime())
+                    ? createdDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                    : 'Saved recently';
+
+                const displayStatus = cfg?.surveyAppointment?.status || cfg?.status || 'SAVED';
+                const statusInfo = getStatusBadgeInfo(displayStatus);
+
+                let surveyBannerHtml = '';
+                const apptDateRaw = cfg?.surveyAppointment?.dateTimeWAT || cfg?.surveyAppointment?.requestedTimeSlot || cfg?.surveyAppointment?.requestedDate;
+                if (apptDateRaw) {
+                    const apptD = new Date(apptDateRaw);
+                    const formattedApptDate = !isNaN(apptD.getTime())
+                        ? apptD.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' WAT'
+                        : 'Date to be confirmed';
+
+                    if (displayStatus === 'CONFIRMED' || cfg?.surveyAppointment?.rsvpStatus === 'accepted') {
+                        surveyBannerHtml = `
+                            <div style="margin: 0.6rem 0; padding: 0.6rem 0.85rem; background-color: #ecfdf5; border: 1px solid #10b981; border-radius: 6px; font-size: 0.85rem; color: #065f46; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                                <span><i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Survey Confirmed:</strong> ${escapeHtml(formattedApptDate)} <span style="font-size: 0.7rem; font-weight: 700; background: #10b981; color: #fff; padding: 0.1rem 0.35rem; border-radius: 3px; margin-left: 0.25rem;">RSVP YES</span></span>
+                                ${cfg?.surveyAppointment?.hangoutLink ? `<a href="${escapeHtml(cfg.surveyAppointment.hangoutLink)}" target="_blank" class="btn btn-primary break-anywhere" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-video"></i> Join Meet</a>` : ''}
+                            </div>
+                        `;
+                    } else if (displayStatus === 'AWAITING_RSVP') {
+                        surveyBannerHtml = `
+                            <div style="margin: 0.6rem 0; padding: 0.6rem 0.85rem; background-color: #fffbeb; border: 1px solid #f59e0b; border-radius: 6px; font-size: 0.85rem; color: #92400e; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+                                <span><i class="fas fa-clock" style="color: #f59e0b;"></i> <strong>Survey Scheduled:</strong> ${escapeHtml(formattedApptDate)} <span style="font-size: 0.7rem; font-weight: 700; background: #f59e0b; color: #fff; padding: 0.1rem 0.35rem; border-radius: 3px; margin-left: 0.25rem;">AWAITING RSVP</span></span>
+                                <span style="font-size: 0.8rem; color: #b45309; font-style: italic;">Please accept calendar invite</span>
+                            </div>
+                        `;
+                    }
+                }
+
+                const name = cfg?.configName || 'Custom Configuration';
+                const priceNgn = cfg?.pricing?.totalCapExNgn ? `₦${Math.round(cfg.pricing.totalCapExNgn).toLocaleString('en-NG')}` : '';
+                const panelCount = cfg?.specs?.panelCount ?? 0;
+                const panelWattage = cfg?.specs?.panelWattage ?? 0;
+                const inverterCount = cfg?.specs?.inverterCount ?? 0;
+                const inverterModel = cfg?.specs?.inverterModel || 'N/A';
+                const bat5 = cfg?.specs?.battery5kwhCount ?? 0;
+                const bat15 = cfg?.specs?.battery15kwhCount ?? 0;
+                const storageKwh = (bat5 * 5) + (bat15 * 15);
+
+                html += `
+                    <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-cfg-${escapeHtml(rowKey)}" role="listitem">
+                        <button type="button" 
+                                class="list-row-header two-line-header" 
+                                id="saved-cfg-header-${escapeHtml(rowKey)}"
+                                data-id="${escapeHtml(rowKey)}"
+                                aria-expanded="${isOpen ? 'true' : 'false'}"
+                                aria-controls="saved-cfg-body-${escapeHtml(rowKey)}">
+                            <div class="list-row-content">
+                                <div class="list-row-line1">
+                                    <span class="list-row-name break-anywhere">${escapeHtml(name)}</span>
+                                </div>
+                                <div class="list-row-line2">
+                                    <span class="list-row-date break-anywhere"><i class="far fa-calendar-alt" aria-hidden="true"></i> ${escapeHtml(formattedDate)}</span>
+                                    ${priceNgn ? `<span class="list-row-amount">${escapeHtml(priceNgn)}</span>` : ''}
+                                    <span class="status ${statusInfo.statusClass} list-row-status">${escapeHtml(statusInfo.label)}</span>
+                                </div>
+                            </div>
+                            <div class="list-row-chevron-wrapper">
+                                <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                            </div>
+                        </button>
+                        <div class="list-row-body" 
+                             id="saved-cfg-body-${escapeHtml(rowKey)}" 
+                             role="region" 
+                             aria-labelledby="saved-cfg-header-${escapeHtml(rowKey)}"
+                             aria-hidden="${isOpen ? 'false' : 'true'}">
+                            ${surveyBannerHtml}
+                            <div class="list-row-details" style="margin-top: 0.5rem;">
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Solar Panels</span>
+                                    <span class="list-row-detail-value break-anywhere">${escapeHtml(panelCount)} x ${escapeHtml(panelWattage)}W</span>
+                                </div>
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Inverter System</span>
+                                    <span class="list-row-detail-value break-anywhere">${escapeHtml(inverterCount)} x ${escapeHtml(inverterModel)}</span>
+                                </div>
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Battery Storage</span>
+                                    <span class="list-row-detail-value break-anywhere">${escapeHtml(storageKwh)} kWh storage</span>
+                                </div>
+                                ${priceNgn ? `
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Total Estimate</span>
+                                    <span class="list-row-detail-value break-anywhere" style="font-weight: 700; color: var(--primary);">${escapeHtml(priceNgn)}</span>
+                                </div>` : ''}
+                            </div>
+                            ${cfg?.notes ? `
+                            <div class="list-row-detail-item" style="margin-top: 0.65rem;">
+                                <span class="list-row-detail-label">Design Notes</span>
+                                <span class="list-row-detail-value list-row-notes notes-text break-anywhere" style="white-space: pre-wrap;">${escapeHtml(cfg.notes)}</span>
+                            </div>` : ''}
+                            <div class="list-row-actions" style="margin-top: 0.75rem;">
+                                ${displayStatus === 'SAVED' ? `<button class="btn btn-primary btn-request-survey break-anywhere" data-id="${escapeHtml(cfg.configId)}" style="width: auto;"><i class="fas fa-calendar-plus"></i> Request Virtual Survey</button>` : ''}
+                                <button class="btn btn-outline btn-load-config break-anywhere" data-id="${escapeHtml(cfg.configId)}" style="width: auto;"><i class="fas fa-sliders-h"></i> Apply to Workspace</button>
+                                <button class="btn btn-outline btn-danger btn-delete-config break-anywhere" data-id="${escapeHtml(cfg.configId)}" style="width: auto;"><i class="fas fa-trash-alt"></i> Delete</button>
+                            </div>
+                            <div class="list-row-config-id break-anywhere" style="font-size: 0.75rem; color: var(--muted); margin-top: 0.65rem; font-family: monospace;">
+                                Reference ID: ${escapeHtml(cfg?.configId || 'N/A')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (rowErr) {
+                console.error('[SavedConfigs] Failed to render config row:', rowErr, cfg);
+                html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+            }
+        });
+        html += '</div>';
+
+        listContainer.innerHTML = html;
+
+        // Wire accordion toggles
+        listContainer.querySelectorAll('.list-row-header').forEach(btn => {
+            const toggle = () => {
+                const rowKey = btn.getAttribute('data-id');
+                const row = document.getElementById(`list-row-cfg-${rowKey}`);
+                const body = document.getElementById(`saved-cfg-body-${rowKey}`);
+                if (!row || !body) return;
+                const willOpen = !row.classList.contains('is-open');
+                row.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+                if (willOpen) {
+                    openCustomerConfigKeys.add(rowKey);
+                } else {
+                    openCustomerConfigKeys.delete(rowKey);
+                }
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggle();
             });
 
-            const displayStatus = cfg.surveyAppointment && cfg.surveyAppointment.status ? cfg.surveyAppointment.status : cfg.status;
-            let statusClass = 'status-submitted';
-            if (displayStatus === 'CONFIRMED') statusClass = 'status-confirmed';
-            if (displayStatus === 'INVOICED') statusClass = 'status-invoiced';
-            if (displayStatus === 'PENDING') statusClass = 'status-pending';
-
-            const name = cfg.configName || 'Custom Configuration';
-            const notesText = cfg.notes ? `<div style="font-style: italic; font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem;">"${cfg.notes}"</div>` : '';
-
-            card.innerHTML = `
-                <div class="history-card-header">
-                    <span class="date" style="font-weight: 700; color: var(--primary); font-size: 0.95rem;">${name}</span>
-                    <span class="status ${statusClass}">${displayStatus}</span>
-                </div>
-                <div style="font-size: 0.75rem; color: var(--muted); margin-top: -0.25rem;">Saved on: ${formattedDate} (ID: ${cfg.configId})</div>
-                ${notesText}
-                <div class="history-card-body" style="margin-top: 0.5rem; border-top: 1px dashed #ddfdf7; padding-top: 0.5rem;">
-                    <div><strong>Panels:</strong> ${cfg.specs.panelCount} x ${cfg.specs.panelWattage}W</div>
-                    <div><strong>Inverter:</strong> ${cfg.specs.inverterCount} x ${cfg.specs.inverterModel}</div>
-                    <div><strong>Batteries:</strong> ${((cfg.specs.battery5kwhCount || 0) * 5) + ((cfg.specs.battery15kwhCount || 0) * 15)} kWh storage</div>
-                    <div style="font-weight: 600; color: var(--primary); margin-top: 0.25rem;">Total Cost: ₦${Math.round(cfg.pricing.totalCapExNgn).toLocaleString('en-NG')}</div>
-                </div>
-                <div class="history-card-actions">
-                    ${displayStatus === 'SAVED' ? `<button class="btn btn-primary btn-request-survey" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Request Survey</button>` : ''}
-                    <button class="btn btn-outline btn-load-config" data-config='${JSON.stringify(cfg.specs)}' data-status="${displayStatus}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Apply to Workspace</button>
-                    <button class="btn btn-outline btn-danger btn-delete-config" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Delete</button>
-                </div>
-            `;
-            listContainer.appendChild(card);
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
         });
 
         // Add event listeners to apply buttons
         listContainer.querySelectorAll('.btn-load-config').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const status = btn.getAttribute('data-status');
+                const configId = btn.getAttribute('data-id');
+                let cfg;
+                try {
+                    cfg = await getCustomerConfigById(configId);
+                } catch (error) {
+                    alert(`Could not load configuration: ${error.message}`);
+                    return;
+                }
+                if (!cfg) {
+                    alert('This configuration is no longer available.');
+                    return;
+                }
+
+                const status = cfg?.surveyAppointment?.status || cfg?.status;
                 if (['CONFIRMED', 'INVOICED', 'RECEIPT_ISSUED'].includes(status)) {
                     alert('This configuration is locked because a survey/invoice is already in progress.');
                     return;
                 }
 
-                const specs = JSON.parse(btn.getAttribute('data-config'));
-                state.panelCount = parseInt(specs.panelCount, 10);
-                state.panelWattage = parseInt(specs.panelWattage, 10);
+                const specs = cfg?.specs || {};
+                state.panelCount = parseInt(specs.panelCount || 0, 10);
+                state.panelWattage = parseInt(specs.panelWattage || 500, 10);
                 state.inverterModel = specs.inverterModel || '5KVA';
-                state.inverterCount = parseInt(specs.inverterCount, 10);
+                state.inverterCount = parseInt(specs.inverterCount || 0, 10);
                 state.battery5kwhCount = parseInt(specs.battery5kwhCount || 0, 10);
                 state.battery15kwhCount = parseInt(specs.battery15kwhCount || 0, 10);
 
@@ -2374,18 +2842,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         listContainer.querySelectorAll('.btn-request-survey').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
-                if (configId) openSurveyRequestModal(configId);
+                const configId = btn.getAttribute('data-id');
+                const cfg = await getCustomerConfigById(configId);
+                if (cfg) openSurveyRequestModal(cfg.configId);
             });
         });
 
         listContainer.querySelectorAll('.btn-delete-config').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
+                const configId = btn.getAttribute('data-id');
                 if (!configId) return;
+
+                const cfg = await getCustomerConfigById(configId);
+                if (!cfg) {
+                    alert('This configuration is no longer available.');
+                    return;
+                }
 
                 if (!confirm('Delete this saved configuration? This cannot be undone.')) {
                     return;
@@ -2408,12 +2883,29 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    const getCustomerConfigById = async (configId) => {
+        let config = (state.loadedCustomerConfigs || []).find(item => String(item?.configId) === String(configId));
+        if (config) return config;
+
+        const response = await adminFetch('/api/configs/history');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to fetch configuration history.');
+        state.loadedCustomerConfigs = data.history || [];
+        config = state.loadedCustomerConfigs.find(item => String(item?.configId) === String(configId));
+        return config || null;
+    };
+
     const checkCalendarStatus = async (configId) => {
         try {
             const response = await fetch(`/api/configs/calendar-status?configId=${encodeURIComponent(configId)}`);
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || 'Failed to check calendar status.');
-            alert(`Booking status updated to: ${data.status}`);
+            let msg = `Booking status: ${data.status}`;
+            if (data.rsvpStatus) {
+                const rsvpText = data.rsvpStatus === 'accepted' ? 'Accepted (Confirmed)' : (data.rsvpStatus === 'declined' ? 'Declined' : 'Pending Response');
+                msg += `\nRSVP Status: ${rsvpText}`;
+            }
+            alert(msg);
             await loadCustomerHistory();
         } catch (err) {
             alert('Could not verify calendar status: ' + err.message);
@@ -2426,72 +2918,238 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!listContainer) return;
 
         // Filter out configs that have survey appointments
-        const surveys = history.filter(c => c.surveyAppointment && c.surveyAppointment.dateTimeWAT);
+        const surveys = (history || []).filter(c => c?.surveyAppointment);
 
         if (surveys.length === 0) {
             listContainer.innerHTML = '<p style="font-size: 0.9rem; color: var(--muted); padding: 0.5rem 0;">No virtual surveys scheduled yet.</p>';
             return;
         }
 
-        listContainer.innerHTML = '';
-        surveys.forEach(cfg => {
-            const card = document.createElement('div');
-            card.className = 'history-card';
+        const parseDateOrNull = (dateVal) => {
+            if (!dateVal) return null;
+            const d = new Date(dateVal);
+            const time = d.getTime();
+            return isNaN(time) ? null : time;
+        };
 
-            const apptDate = new Date(cfg.surveyAppointment.dateTimeWAT);
-            const isUpcoming = apptDate > new Date();
+        // Sort: Action-required (AWAITING_RSVP) first, then valid upcoming ascending, then past newest-first, then missing/invalid last.
+        surveys.sort((a, b) => {
+            const aAction = a?.status === 'AWAITING_RSVP' || a?.surveyAppointment?.status === 'AWAITING_RSVP';
+            const bAction = b?.status === 'AWAITING_RSVP' || b?.surveyAppointment?.status === 'AWAITING_RSVP';
+            if (aAction && !bAction) return -1;
+            if (!aAction && bAction) return 1;
 
-            const formattedDate = apptDate.toLocaleDateString('en-US', {
-                weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
-            }) + ' WAT';
+            const aRaw = a?.surveyAppointment?.dateTimeWAT || a?.surveyAppointment?.requestedTimeSlot || a?.surveyAppointment?.requestedDate;
+            const bRaw = b?.surveyAppointment?.dateTimeWAT || b?.surveyAppointment?.requestedTimeSlot || b?.surveyAppointment?.requestedDate;
+            const aTime = parseDateOrNull(aRaw);
+            const bTime = parseDateOrNull(bRaw);
 
-            let badgeText = 'Pending Approval';
-            let badgeClass = 'status-pending';
+            const aHasDate = aTime !== null;
+            const bHasDate = bTime !== null;
 
-            if (cfg.status === 'SURVEY_REQUESTED') {
-                badgeText = 'Meeting Requested';
-                badgeClass = 'status-pending';
-            } else if (cfg.status === 'AWAITING_RSVP') {
-                badgeText = 'Awaiting Your RSVP';
-                badgeClass = 'status-submitted';
-            } else if (cfg.status === 'CONFIRMED') {
-                badgeText = 'Confirmed';
-                badgeClass = 'status-confirmed';
-            } else if (cfg.status === 'INVOICED') {
-                badgeText = 'Invoiced';
-                badgeClass = 'status-invoiced';
-            } else if (cfg.status === 'RECEIPT_ISSUED') {
-                badgeText = 'Receipt Issued';
-                badgeClass = 'status-confirmed';
+            if (!aHasDate && !bHasDate) return 0;
+            if (!aHasDate) return 1;
+            if (!bHasDate) return -1;
+
+            const now = Date.now();
+            const aUpcoming = aTime >= now;
+            const bUpcoming = bTime >= now;
+
+            if (aUpcoming && !bUpcoming) return -1;
+            if (!aUpcoming && bUpcoming) return 1;
+
+            if (aUpcoming && bUpcoming) {
+                return aTime - bTime;
             }
 
-            card.innerHTML = `
-                <div class="history-card-header">
-                    <span class="date" style="font-weight: 700; color: var(--primary);">${cfg.configName || 'Virtual Solar Survey'}</span>
-                    <span class="status ${badgeClass}">${badgeText}</span>
-                </div>
-                <div class="history-card-body">
-                    <div><strong>Scheduled Date & Time:</strong> ${formattedDate}</div>
-                    ${cfg.notes ? `<div><strong>Notes:</strong> ${cfg.notes}</div>` : ''}
-                    <div style="font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem;">
-                        This virtual technical survey is associated with your ${cfg.systemMetrics.pv_kWp} kWp Solar Configuration (ID: ${cfg.configId}).
+            return bTime - aTime;
+        });
+
+        let html = '<div class="list-row-container" role="list">';
+        surveys.forEach((cfg, idx) => {
+            try {
+                const rowKey = cfg?.configId || `survey-${idx}`;
+                const isAwaitingRsvp = cfg?.status === 'AWAITING_RSVP' || cfg?.surveyAppointment?.status === 'AWAITING_RSVP';
+
+                // Surveys awaiting RSVP start open by default; others start collapsed unless user toggled
+                const isOpen = customerSurveyInteractionTracked.has(rowKey)
+                    ? openCustomerSurveyKeys.has(rowKey)
+                    : isAwaitingRsvp;
+                if (isOpen) {
+                    openCustomerSurveyKeys.add(rowKey);
+                }
+
+                const apptDateRaw = cfg?.surveyAppointment?.dateTimeWAT || cfg?.surveyAppointment?.requestedTimeSlot || cfg?.surveyAppointment?.requestedDate;
+                const apptTime = parseDateOrNull(apptDateRaw);
+
+                let shortSchedule = 'Date to be confirmed';
+                let fullFormattedDate = 'Date to be confirmed';
+                if (apptTime !== null) {
+                    const apptDate = new Date(apptTime);
+                    const shortDateStr = apptDate.toLocaleDateString('en-US', {
+                        weekday: 'short', month: 'short', day: 'numeric'
+                    });
+                    const shortTimeStr = apptDate.toLocaleTimeString('en-US', {
+                        hour: 'numeric', minute: '2-digit'
+                    }) + ' WAT';
+                    shortSchedule = `${shortDateStr} · ${shortTimeStr}`;
+                    fullFormattedDate = apptDate.toLocaleDateString('en-US', {
+                        weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                    }) + ' WAT';
+                }
+
+                const statusInfo = getStatusBadgeInfo(cfg?.surveyAppointment?.status || cfg?.status);
+
+                let calloutBoxHtml = '';
+                if (isAwaitingRsvp) {
+                    calloutBoxHtml = `
+                        <div style="margin: 0.75rem 0; padding: 0.85rem; background-color: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px;">
+                            <div style="color: #92400e; font-weight: 700; margin-bottom: 0.35rem;">
+                                <i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i> Action Required: Confirm Attendance
+                            </div>
+                            <div class="break-anywhere" style="font-size: 0.85rem; color: #78350f; line-height: 1.4;">
+                                A Google Calendar invite was sent to your email for <strong>${escapeHtml(fullFormattedDate)}</strong>. Please open the calendar invite and select <strong>'Yes'</strong> to confirm your slot.
+                            </div>
+                            <div class="survey-callout-actions" style="margin-top: 0.65rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                                ${cfg?.surveyAppointment?.hangoutLink ? `
+                                <a href="${escapeHtml(cfg.surveyAppointment.hangoutLink)}" target="_blank" class="btn btn-primary break-anywhere" style="width: auto;">
+                                    <i class="fas fa-video"></i> Open Google Meet Link
+                                </a>` : ''}
+                                <button class="btn btn-outline btn-check-calendar break-anywhere" data-id="${escapeHtml(cfg?.configId || '')}" style="width: auto;">
+                                    <i class="fas fa-sync-alt"></i> I've Accepted, Refresh Status
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else if (cfg?.status === 'CONFIRMED' || cfg?.surveyAppointment?.status === 'CONFIRMED') {
+                    calloutBoxHtml = `
+                        <div style="margin: 0.75rem 0; padding: 0.85rem; background-color: #ecfdf5; border: 1.5px solid #10b981; border-radius: 8px;">
+                            <div style="color: #065f46; font-weight: 700; margin-bottom: 0.35rem;">
+                                <i class="fas fa-check-circle" style="color: #10b981;"></i> You're All Set! Attendance Confirmed.
+                            </div>
+                            <div class="break-anywhere" style="font-size: 0.85rem; color: #047857; line-height: 1.4;">
+                                You have confirmed attendance for <strong>${escapeHtml(fullFormattedDate)}</strong>. Our lead surveyor or technical specialist will meet you in the virtual room.
+                            </div>
+                            ${cfg?.surveyAppointment?.hangoutLink ? `
+                            <div class="survey-callout-actions" style="margin-top: 0.65rem;">
+                                <a href="${escapeHtml(cfg.surveyAppointment.hangoutLink)}" target="_blank" class="btn btn-primary break-anywhere" style="width: auto;">
+                                    <i class="fas fa-video"></i> Join Google Meet Video Call
+                                </a>
+                            </div>` : ''}
+                        </div>
+                    `;
+                }
+
+                const pvKw = cfg?.systemMetrics?.pv_kWp ? cfg.systemMetrics.pv_kWp : (cfg?.specs?.panelCount ? (((cfg.specs.panelCount * (cfg?.specs?.panelWattage || 500))) / 1000).toFixed(2) : '');
+
+                html += `
+                    <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-survey-${escapeHtml(rowKey)}" role="listitem">
+                        <button type="button" 
+                                class="list-row-header two-line-header" 
+                                id="survey-header-${escapeHtml(rowKey)}"
+                                data-id="${escapeHtml(rowKey)}"
+                                aria-expanded="${isOpen ? 'true' : 'false'}"
+                                aria-controls="survey-body-${escapeHtml(rowKey)}">
+                            <div class="list-row-content">
+                                <div class="list-row-line1">
+                                    <span class="list-row-name break-anywhere">${escapeHtml(cfg?.configName || 'Virtual Solar Survey')}</span>
+                                </div>
+                                <div class="list-row-line2">
+                                    <span class="list-row-date break-anywhere"><i class="far fa-calendar-alt" aria-hidden="true"></i> ${escapeHtml(shortSchedule)}</span>
+                                    <span class="status ${statusInfo.statusClass} list-row-status">${escapeHtml(statusInfo.label)}</span>
+                                </div>
+                            </div>
+                            <div class="list-row-chevron-wrapper">
+                                <i class="fas fa-chevron-down list-row-chevron" aria-hidden="true"></i>
+                            </div>
+                        </button>
+                        <div class="list-row-body" 
+                             id="survey-body-${escapeHtml(rowKey)}" 
+                             role="region" 
+                             aria-labelledby="survey-header-${escapeHtml(rowKey)}"
+                             aria-hidden="${isOpen ? 'false' : 'true'}">
+                            <div class="list-row-details">
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Scheduled Date & Time</span>
+                                    <span class="list-row-detail-value break-anywhere">${escapeHtml(fullFormattedDate)}</span>
+                                </div>
+                                ${cfg?.customerPhone ? `
+                                <div class="list-row-detail-item">
+                                    <span class="list-row-detail-label">Phone Contact</span>
+                                    <span class="list-row-detail-value break-anywhere list-row-phone">${escapeHtml(cfg.customerPhone)}</span>
+                                </div>` : ''}
+                            </div>
+                            ${calloutBoxHtml}
+                            ${cfg?.notes ? `
+                            <div class="list-row-detail-item" style="margin-top: 0.65rem;">
+                                <span class="list-row-detail-label">Survey Notes</span>
+                                <span class="list-row-detail-value list-row-notes notes-text break-anywhere" style="white-space: pre-wrap;">${escapeHtml(cfg.notes)}</span>
+                            </div>` : ''}
+                            ${pvKw ? `
+                            <div class="break-anywhere" style="font-size: 0.85rem; color: var(--muted); margin-top: 0.65rem;">
+                                This virtual technical survey is associated with your ${escapeHtml(pvKw)} kWp Solar Configuration.
+                            </div>` : ''}
+                            <div class="list-row-config-id break-anywhere" style="font-size: 0.75rem; color: var(--muted); margin-top: 0.65rem; font-family: monospace;">
+                                Reference ID: ${escapeHtml(cfg?.configId || 'N/A')}
+                            </div>
+                        </div>
                     </div>
-                    ${cfg.status === 'AWAITING_RSVP' ? `<div class="history-card-actions"><button class="btn btn-outline btn-check-calendar" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Check Calendar Status</button></div>` : ''}
-                </div>
-            `;
-            listContainer.appendChild(card);
+                `;
+            } catch (rowErr) {
+                console.error('[SurveysList] Failed to render survey row:', rowErr, cfg);
+                html += '<div class="list-row" style="padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; font-style: italic;"><i class="fas fa-exclamation-circle"></i> This item couldn\'t be displayed</div>';
+            }
+        });
+        html += '</div>';
+
+        listContainer.innerHTML = html;
+
+        // Wire up accordion toggle on list-row-header
+        listContainer.querySelectorAll('.list-row-header').forEach(btn => {
+            const toggle = () => {
+                const rowKey = btn.getAttribute('data-id');
+                const row = document.getElementById(`list-row-survey-${rowKey}`);
+                const body = document.getElementById(`survey-body-${rowKey}`);
+                if (!row || !body) return;
+                customerSurveyInteractionTracked.add(rowKey);
+                const willOpen = !row.classList.contains('is-open');
+                row.classList.toggle('is-open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                body.setAttribute('aria-hidden', willOpen ? 'false' : 'true');
+                if (willOpen) {
+                    openCustomerSurveyKeys.add(rowKey);
+                } else {
+                    openCustomerSurveyKeys.delete(rowKey);
+                }
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                toggle();
+            });
+
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
         });
 
         // Add event listeners to calendar status buttons for pending survey appointments
         listContainer.querySelectorAll('.btn-check-calendar').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
-                if (!configId) return;
-                await checkCalendarStatus(configId);
+                const configId = btn.getAttribute('data-id');
+                const config = await getCustomerConfigById(configId);
+                if (config) await checkCalendarStatus(config.configId);
             });
         });
     };
+
+    window.renderSavedConfigsList = renderSavedConfigsList;
+    window.renderSurveysList = renderSurveysList;
+    window.renderInvestorDashboard = renderInvestorDashboard;
 
     let adminTabState = {};
 
@@ -2668,6 +3326,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const getAdminConfigById = async (configId) => {
+        const findConfig = configs => (configs || [])
+            .find(config => String(config.configId || config.id) === String(configId));
+
+        let config = findConfig(state.loadedAdminConfigs);
+        if (config) return config;
+
+        const response = await adminFetch('/api/admin/configs');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to fetch admin configurations.');
+        state.loadedAdminConfigs = data.configs || [];
+        config = findConfig(state.loadedAdminConfigs);
+        return config || null;
+    };
+
     const filterAdminData = () => {
         const query = document.getElementById('admin-search-input').value.toLowerCase().trim();
         const configs = state.loadedAdminConfigs || [];
@@ -2720,30 +3393,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const customerDisplayName = cfg.customerName ? `${cfg.customerName} (${cfg.customerEmail})` : cfg.customerEmail;
             
+            const rsvpStatus = cfg.surveyAppointment && cfg.surveyAppointment.rsvpStatus ? cfg.surveyAppointment.rsvpStatus : null;
+            let rsvpBadge = '';
+            if (rsvpStatus) {
+                const rsvpColor = rsvpStatus === 'accepted' ? '#16a34a' : (rsvpStatus === 'declined' ? '#dc2626' : '#d97706');
+                rsvpBadge = `<span style="font-size: 0.75rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: #fafbfb; border: 1px solid ${rsvpColor}; color: ${rsvpColor}; font-weight: 600; margin-left: 0.5rem;">RSVP: ${escapeHtml(rsvpStatus)}</span>`;
+            }
+
             let actionButtons = '';
-            if (cfg.status === 'PENDING_APPROVAL') {
+            if (cfg.status === 'PENDING_APPROVAL' || cfg.status === 'SURVEY_REQUESTED') {
                 actionButtons = `
-                    <div class="history-card-actions" style="margin-top: 0.5rem;">
-                        <button class="btn btn-primary btn-approve-survey" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Approve & Send Invite</button>
-                        <button class="btn btn-outline btn-danger btn-decline-survey" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Decline</button>
+                    <div class="history-card-actions" style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn btn-primary btn-approve-survey" data-id="${escapeHtml(cfg.configId)}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Approve & Send Invite</button>
+                        <button class="btn btn-outline btn-danger btn-decline-survey" data-id="${escapeHtml(cfg.configId)}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Decline</button>
                     </div>`;
             } else if (cfg.status === 'AWAITING_RSVP') {
                 actionButtons = `
-                    <div class="history-card-actions" style="margin-top: 0.5rem;">
-                        <button class="btn btn-outline btn-confirm-rsvp" data-config-id="${cfg.configId}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Mark as Confirmed</button>
+                    <div class="history-card-actions" style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button class="btn btn-outline btn-check-rsvp" data-id="${escapeHtml(cfg.configId)}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-sync-alt"></i> Check RSVP</button>
+                        <button class="btn btn-outline btn-confirm-rsvp" data-id="${escapeHtml(cfg.configId)}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-check"></i> Mark Confirmed</button>
                     </div>`;
             }
 
             card.innerHTML = `
                 <div class="history-card-header">
-                    <span class="date">${formattedDate}</span>
-                    <span class="status ${cfg.status === 'CONFIRMED' ? 'status-confirmed' : 'status-submitted'}">${cfg.status}</span>
+                    <span class="date">${escapeHtml(formattedDate)} ${rsvpBadge}</span>
+                    <span class="status ${cfg.status === 'CONFIRMED' ? 'status-confirmed' : 'status-submitted'}">${escapeHtml(cfg.status)}</span>
                 </div>
                 <div class="history-card-body">
-                    <div><strong>Customer:</strong> ${customerDisplayName}</div>
-                    <div><strong>Phone Number:</strong> ${cfg.customerPhone || 'N/A'}</div>
-                    <div><strong>Config Specs:</strong> ${cfg.specs.panelCount} panels, ${cfg.specs.inverterCount} inverter, ${((cfg.specs.battery5kwhCount || 0)*5)+((cfg.specs.battery15kwhCount || 0)*15)}kWh storage</div>
-                    ${cfg.notes ? `<div style="font-style: italic; font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem;">Note: "${cfg.notes}"</div>` : ''}
+                    <div><strong>Customer:</strong> ${escapeHtml(customerDisplayName)}</div>
+                    <div><strong>Phone Number:</strong> ${escapeHtml(cfg.customerPhone || 'N/A')}</div>
+                    <div><strong>Config Specs:</strong> ${escapeHtml(cfg.specs.panelCount)} panels, ${escapeHtml(cfg.specs.inverterCount)} inverter, ${escapeHtml(((cfg.specs.battery5kwhCount || 0)*5)+((cfg.specs.battery15kwhCount || 0)*15))}kWh storage</div>
+                    ${cfg.surveyAppointment && cfg.surveyAppointment.hangoutLink ? `<div style="margin-top: 0.35rem;"><strong>Google Meet:</strong> <a href="${escapeHtml(cfg.surveyAppointment.hangoutLink)}" target="_blank" style="color: var(--primary); text-decoration: underline; font-weight: 700;"><i class="fas fa-video"></i> Join Meet Call</a></div>` : ''}
+                    ${cfg.notes ? `<div style="font-style: italic; font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; white-space: pre-wrap;">Note: "${escapeHtml(cfg.notes)}"</div>` : ''}
                 </div>
                 ${actionButtons}
             `;
@@ -2751,17 +3433,40 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Add Listeners
+        listContainer.querySelectorAll('.btn-check-rsvp').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const configId = btn.getAttribute('data-id');
+                btn.disabled = true;
+                const origHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking...';
+                try {
+                    const response = await fetch(`/api/configs/calendar-status?configId=${encodeURIComponent(configId)}`);
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'Failed to check RSVP status.');
+                    await loadAdminPortal();
+                    alert(`RSVP status: ${data.rsvpStatus || 'needsAction'}\nBooking status: ${data.status}`);
+                } catch (err) {
+                    alert('Could not verify RSVP: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            });
+        });
         listContainer.querySelectorAll('.btn-approve-survey').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
+                const configId = btn.getAttribute('data-id');
                 btn.disabled = true;
                 btn.textContent = 'Approving...';
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/approve-survey', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId })
+                        body: JSON.stringify({ configId: config.configId || config.id })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error);
@@ -2778,14 +3483,16 @@ document.addEventListener('DOMContentLoaded', () => {
         listContainer.querySelectorAll('.btn-decline-survey').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
+                const configId = btn.getAttribute('data-id');
                 btn.disabled = true;
                 btn.textContent = 'Declining...';
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/decline-survey', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId })
+                        body: JSON.stringify({ configId: config.configId || config.id })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error);
@@ -2802,14 +3509,16 @@ document.addEventListener('DOMContentLoaded', () => {
         listContainer.querySelectorAll('.btn-confirm-rsvp').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
+                const configId = btn.getAttribute('data-id');
                 btn.disabled = true;
                 btn.textContent = 'Confirming...';
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/confirm', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId })
+                        body: JSON.stringify({ configId: config.configId || config.id })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error);
@@ -2839,6 +3548,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const isOpen = openAdminConfigKeys.has(rowKey);
 
             const clientName = (cfg.customerName || '').trim() || (cfg.customerEmail || 'Unnamed Client');
+            const configId = cfg.configId || cfg.id || rowKey;
             let formattedDate = '';
             if (cfg.createdAt) {
                 const d = new Date(cfg.createdAt);
@@ -2868,20 +3578,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="audit-notes-row">
                         <span class="audit-notes-label">Client/Design Notes:</span>
-                        <span class="audit-notes-content">"${cfg.notes || 'No design notes.'}"</span>
+                        <span class="audit-notes-content" style="white-space: pre-wrap;">"${escapeHtml(cfg.notes || 'No design notes.')}"</span>
                     </div>
                     <div class="audit-notes-row">
                         <span class="audit-notes-label">Admin Receipt Notes:</span>
-                        <span class="audit-notes-content">"${(cfg.receiptDetails && cfg.receiptDetails.notes) || 'No receipt notes.'}"</span>
+                        <span class="audit-notes-content" style="white-space: pre-wrap;">"${escapeHtml((cfg.receiptDetails && cfg.receiptDetails.notes) || 'No receipt notes.')}"</span>
                     </div>
                     <div class="audit-notes-row">
                         <span class="audit-notes-label">Surveyor/Sales Comments:</span>
-                        <span class="audit-notes-content">"${cfg.surveyorNotes || 'No comments yet.'}"</span>
+                        <span class="audit-notes-content" style="white-space: pre-wrap;">"${escapeHtml(cfg.surveyorNotes || 'No comments yet.')}"</span>
                     </div>
                     ${canEditNotes ? `
                         <div class="audit-notes-form">
-                            <textarea class="form-input note-input-${cfg.configId}" rows="2" placeholder="Append surveyor/sales comment..."></textarea>
-                            <button type="button" class="btn btn-primary btn-save-surveyor-note" data-id="${cfg.configId}">
+                            <textarea class="form-input note-input" data-id="${escapeHtml(configId)}" rows="2" placeholder="Append surveyor/sales comment..."></textarea>
+                            <button type="button" class="btn btn-primary btn-save-surveyor-note" data-id="${escapeHtml(configId)}">
                                 <i class="fas fa-save"></i> Save Comment
                             </button>
                         </div>
@@ -2890,13 +3600,13 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             let actionButtons = `
-                <button type="button" class="btn btn-outline btn-edit-invoice" data-id="${cfg.configId}" data-config='${JSON.stringify(cfg)}'>
+                <button type="button" class="btn btn-outline btn-edit-invoice" data-id="${escapeHtml(configId)}">
                     <i class="fas fa-file-invoice-dollar"></i> Edit & Send Invoice
                 </button>
             `;
             if (cfg.status === 'INVOICED' && state.currentUser && state.currentUser.role === 'ADMIN') {
                 actionButtons += `
-                    <button type="button" class="btn btn-primary btn-issue-receipt" data-id="${cfg.configId}" data-email="${cfg.customerEmail}" data-amount="${cfg.pricing ? cfg.pricing.totalCapExNgn : 0}">
+                    <button type="button" class="btn btn-primary btn-issue-receipt" data-id="${escapeHtml(configId)}">
                         <i class="fas fa-receipt"></i> Issue Receipt
                     </button>
                 `;
@@ -2904,7 +3614,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (cfg.invoiceEmailSent === false || cfg.receiptEmailSent === false) {
                 actionButtons += `
-                    <button type="button" class="btn btn-secondary btn-resend-email" data-id="${cfg.configId}" style="color: #dc2626; border-color: #dc2626;">
+                    <button type="button" class="btn btn-secondary btn-resend-email" data-id="${escapeHtml(configId)}" style="color: #dc2626; border-color: #dc2626;">
                         <i class="fas fa-paper-plane"></i> Resend Email Failures
                     </button>
                 `;
@@ -2912,28 +3622,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (cfg.surveyAppointment && cfg.status === 'PENDING_APPROVAL') {
                 actionButtons += `
-                    <button type="button" class="btn btn-primary btn-approve-survey" data-config-id="${cfg.configId}">
+                    <button type="button" class="btn btn-primary btn-approve-survey" data-id="${escapeHtml(configId)}">
                         <i class="fas fa-calendar-check"></i> Approve Survey
                     </button>
                 `;
             }
 
             html += `
-                <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${rowKey}" role="listitem">
+                <div class="list-row ${isOpen ? 'is-open' : ''}" id="list-row-${escapeHtml(rowKey)}" role="listitem">
                     <button type="button" 
                             class="list-row-header two-line-header" 
-                            id="config-header-${rowKey}" 
+                            id="config-header-${escapeHtml(rowKey)}"
                             aria-expanded="${isOpen ? 'true' : 'false'}" 
-                            aria-controls="config-body-${rowKey}"
-                            data-row-key="${rowKey}">
+                            aria-controls="config-body-${escapeHtml(rowKey)}"
+                            data-id="${escapeHtml(rowKey)}">
                         <div class="list-row-content">
                             <div class="list-row-line1">
-                                <span class="list-row-client">${clientName}</span>
-                                ${formattedDate ? `<span class="list-row-date">· ${formattedDate}</span>` : ''}
+                                <span class="list-row-client">${escapeHtml(clientName)}</span>
+                                ${formattedDate ? `<span class="list-row-date">· ${escapeHtml(formattedDate)}</span>` : ''}
                             </div>
                             <div class="list-row-line2">
                                 <span class="list-row-amount"><span class="list-row-amount-label">Total Investment: </span>${displayTotal}</span>
-                                <span class="status ${statusClass}">${statusLabel}</span>
+                                <span class="status ${statusClass}">${escapeHtml(statusLabel)}</span>
                             </div>
                         </div>
                         <div class="list-row-chevron-wrapper">
@@ -2941,35 +3651,35 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                     </button>
                     <div class="list-row-body" 
-                         id="config-body-${rowKey}" 
+                         id="config-body-${escapeHtml(rowKey)}"
                          role="region" 
-                         aria-labelledby="config-header-${rowKey}"
+                         aria-labelledby="config-header-${escapeHtml(rowKey)}"
                          aria-hidden="${isOpen ? 'false' : 'true'}">
                         <div class="list-row-details">
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Config ID:</span>
-                                <span class="list-row-detail-value config-id-value">${cfg.configId || rowKey}</span>
+                                <span class="list-row-detail-value config-id-value">${escapeHtml(configId)}</span>
                             </div>
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Client Email:</span>
-                                <span class="list-row-detail-value">${cfg.customerEmail || 'N/A'}</span>
+                                <span class="list-row-detail-value">${escapeHtml(cfg.customerEmail || 'N/A')}</span>
                             </div>
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Phone:</span>
-                                <span class="list-row-detail-value">${cfg.customerPhone || 'N/A'}</span>
+                                <span class="list-row-detail-value">${escapeHtml(cfg.customerPhone || 'N/A')}</span>
                             </div>
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Specs:</span>
-                                <span class="list-row-detail-value">${cfg.specs ? `${cfg.specs.panelCount} x ${cfg.specs.panelWattage}W Panel | ${cfg.specs.inverterCount} x ${cfg.specs.inverterModel} Inverter` : 'N/A'}</span>
+                                <span class="list-row-detail-value">${cfg.specs ? `${escapeHtml(cfg.specs.panelCount)} x ${escapeHtml(cfg.specs.panelWattage)}W Panel | ${escapeHtml(cfg.specs.inverterCount)} x ${escapeHtml(cfg.specs.inverterModel)} Inverter` : 'N/A'}</span>
                             </div>
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Batteries:</span>
-                                <span class="list-row-detail-value">${cfg.specs ? `5kWh Count: ${cfg.specs.battery5kwhCount || 0} | 15kWh Count: ${cfg.specs.battery15kwhCount || 0} (${((cfg.specs.battery5kwhCount || 0) * 5) + ((cfg.specs.battery15kwhCount || 0) * 15)} kWh total)` : 'N/A'}</span>
+                                <span class="list-row-detail-value">${cfg.specs ? `5kWh Count: ${escapeHtml(cfg.specs.battery5kwhCount || 0)} | 15kWh Count: ${escapeHtml(cfg.specs.battery15kwhCount || 0)} (${escapeHtml(((cfg.specs.battery5kwhCount || 0) * 5) + ((cfg.specs.battery15kwhCount || 0) * 15))} kWh total)` : 'N/A'}</span>
                             </div>
                             ${cfg.customerName ? `
                             <div class="list-row-detail-item">
                                 <span class="list-row-detail-label">Client Name:</span>
-                                <span class="list-row-detail-value">${cfg.customerName}</span>
+                                <span class="list-row-detail-value">${escapeHtml(cfg.customerName)}</span>
                             </div>` : ''}
                         </div>
 
@@ -2989,7 +3699,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Wire up accordion toggle on list-row-header
         listContainer.querySelectorAll('.list-row-header').forEach(btn => {
             const toggle = () => {
-                const rowKey = btn.getAttribute('data-row-key');
+                const rowKey = btn.getAttribute('data-id');
                 const row = document.getElementById(`list-row-${rowKey}`);
                 const body = document.getElementById(`config-body-${rowKey}`);
                 if (!row || !body) return;
@@ -3022,7 +3732,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
                 const configId = btn.getAttribute('data-id');
-                const inputEl = listContainer.querySelector(`.note-input-${configId}`);
+                const inputEl = findByDataId(listContainer, '.note-input', configId);
                 const noteText = inputEl ? inputEl.value.trim() : '';
                 if (!noteText) {
                     alert('Please enter a comment before saving.');
@@ -3031,10 +3741,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.disabled = true;
                 btn.textContent = 'Saving...';
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/append-surveyor-note', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId, noteText })
+                        body: JSON.stringify({ configId: config.configId || config.id, noteText })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error || 'Failed to save comment.');
@@ -3051,21 +3763,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Add event listeners to Edit & Send Invoice buttons
         listContainer.querySelectorAll('.btn-edit-invoice').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const cfg = JSON.parse(btn.getAttribute('data-config'));
-                openInvoiceEditor(cfg);
+                try {
+                    const cfg = await getAdminConfigById(btn.getAttribute('data-id'));
+                    if (!cfg) throw new Error('This configuration is no longer available.');
+                    openInvoiceEditor(cfg);
+                } catch (err) {
+                    alert('Could not load configuration: ' + err.message);
+                }
             });
         });
 
         // Add event listeners to Issue Receipt buttons
         listContainer.querySelectorAll('.btn-issue-receipt').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-id');
-                const email = btn.getAttribute('data-email');
-                const amount = btn.getAttribute('data-amount');
-                openReceiptModal(configId, email, amount);
+                try {
+                    const cfg = await getAdminConfigById(btn.getAttribute('data-id'));
+                    if (!cfg) throw new Error('This configuration is no longer available.');
+                    openReceiptModal(cfg.configId || cfg.id, cfg.customerEmail, cfg.pricing ? cfg.pricing.totalCapExNgn : 0);
+                } catch (err) {
+                    alert('Could not load configuration: ' + err.message);
+                }
             });
         });
 
@@ -3078,10 +3798,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const originalText = btn.innerHTML;
                 btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Resending...`;
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/resend-email', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId })
+                        body: JSON.stringify({ configId: config.configId || config.id })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error || 'Failed to resend email.');
@@ -3100,14 +3822,16 @@ document.addEventListener('DOMContentLoaded', () => {
         listContainer.querySelectorAll('.btn-approve-survey').forEach(btn => {
             btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const configId = btn.getAttribute('data-config-id');
+                const configId = btn.getAttribute('data-id');
                 btn.disabled = true;
                 btn.textContent = 'Approving...';
                 try {
+                    const config = await getAdminConfigById(configId);
+                    if (!config) throw new Error('This configuration is no longer available.');
                     const response = await adminFetch('/api/admin/configs/approve-survey', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ configId })
+                        body: JSON.stringify({ configId: config.configId || config.id })
                     });
                     const data = await response.json();
                     if (!response.ok) throw new Error(data.error || 'Failed to approve survey.');
@@ -3150,18 +3874,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             card.innerHTML = `
                 <div class="history-card-header">
-                    <span class="date">${formattedDate} (ID: ${cfg.configId})</span>
+                    <span class="date">${escapeHtml(formattedDate)} (ID: ${escapeHtml(cfg.configId)})</span>
                     <span class="status status-pending">PENDING APPROVAL</span>
                 </div>
                 <div class="history-card-body">
-                    <div><strong>Client:</strong> ${clientDisplayName}</div>
-                    <div><strong>Phone Number:</strong> ${cfg.customerPhone || 'N/A'}</div>
-                    <div><strong>Proposal Edited By:</strong> ${cfg.editedBy || 'N/A'}</div>
-                    <div><strong>Specs:</strong> ${cfg.specs.panelCount} x ${cfg.specs.panelWattage}W Panel | ${cfg.specs.inverterCount} x ${cfg.specs.inverterModel} Inverter</div>
-                    <div style="font-weight: 600; color: var(--primary); margin-top: 0.25rem;">Proposed Total: ₦${Math.round(cfg.pricing.totalCapExNgn).toLocaleString('en-NG')}</div>
+                    <div><strong>Client:</strong> ${escapeHtml(clientDisplayName)}</div>
+                    <div><strong>Phone Number:</strong> ${escapeHtml(cfg.customerPhone || 'N/A')}</div>
+                    <div><strong>Proposal Edited By:</strong> ${escapeHtml(cfg.editedBy || 'N/A')}</div>
+                    <div><strong>Specs:</strong> ${escapeHtml(cfg.specs.panelCount)} x ${escapeHtml(cfg.specs.panelWattage)}W Panel | ${escapeHtml(cfg.specs.inverterCount)} x ${escapeHtml(cfg.specs.inverterModel)} Inverter</div>
+                    <div style="font-weight: 600; color: var(--primary); margin-top: 0.25rem;">Proposed Total: ₦${escapeHtml(Math.round(cfg.pricing.totalCapExNgn).toLocaleString('en-NG'))}</div>
                 </div>
                 <div class="history-card-actions">
-                    <button class="btn btn-outline btn-review-approval" data-config='${JSON.stringify(cfg)}' style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-search"></i> Review Proposal</button>
+                    <button class="btn btn-outline btn-review-approval" data-id="${escapeHtml(cfg.configId || cfg.id)}" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;"><i class="fas fa-search"></i> Review Proposal</button>
                 </div>
             `;
             listContainer.appendChild(card);
@@ -3169,19 +3893,110 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Add event listeners to Review Proposal buttons
         listContainer.querySelectorAll('.btn-review-approval').forEach(btn => {
-            btn.addEventListener('click', (e) => {
+            btn.addEventListener('click', async (e) => {
                 e.preventDefault();
-                const cfg = JSON.parse(btn.getAttribute('data-config'));
-                openInvoiceEditor(cfg, true);
+                try {
+                    const cfg = await getAdminConfigById(btn.getAttribute('data-id'));
+                    if (!cfg) throw new Error('This configuration is no longer available.');
+                    openInvoiceEditor(cfg, true);
+                } catch (err) {
+                    alert('Could not load proposal: ' + err.message);
+                }
             });
         });
+    };
+
+    const getInvoiceEditorSpecs = () => ({
+        panelCount: parseInt(document.getElementById('edit-panel-count').value, 10) || 0,
+        panelWattage: parseInt(document.getElementById('edit-panel-wattage').value, 10) || 530,
+        inverterCount: parseInt(document.getElementById('edit-inverter-count').value, 10) || 0,
+        inverterModel: document.getElementById('edit-inverter-model').value,
+        battery5kwhCount: parseInt(document.getElementById('edit-bat5-count').value, 10) || 0,
+        battery15kwhCount: parseInt(document.getElementById('edit-bat15-count').value, 10) || 0
+    });
+
+    const readInvoiceEditorCustomItems = () => {
+        const rows = Array.from(document.querySelectorAll('#edit-custom-items-container .invoice-custom-item-row'));
+        const items = [];
+        for (const row of rows) {
+            const name = row.querySelector('.invoice-item-name').value.trim();
+            const rawCost = row.querySelector('.invoice-item-cost').value.trim();
+            if (!name && !rawCost) continue;
+
+            const cost = Number(rawCost);
+            if (!name || !Number.isFinite(cost) || cost <= 0) {
+                throw new Error('Each additional line item needs a name and a positive amount.');
+            }
+            items.push({ name, cost });
+        }
+        return items;
+    };
+
+    const updateInvoiceEditorPricingSummary = () => {
+        const section = document.getElementById('edit-deal-pricing-section');
+        const breakdown = document.getElementById('edit-deal-breakdown');
+        const finalTotalRow = document.getElementById('edit-deal-final-total-row');
+        const totalLabel = document.getElementById('edit-total-price-label');
+        if (!section || !breakdown || !finalTotalRow || !totalLabel) return;
+
+        section.style.display = invoiceEditorWasDeal ? 'block' : 'none';
+        breakdown.style.display = invoiceEditorDeal ? 'grid' : 'none';
+        finalTotalRow.style.display = invoiceEditorDeal ? 'block' : 'none';
+        totalLabel.textContent = invoiceEditorDeal ? 'Deal Total (before additional items) (₦)' : 'Total Price (₦)';
+
+        if (!invoiceEditorDeal) return;
+
+        const hardware = Number(document.getElementById('edit-hw-price').value);
+        const service = Number(document.getElementById('edit-service-price').value);
+        const dealTotal = Number(document.getElementById('edit-total-price').value);
+        const normalTotal = hardware + service;
+        const itemsTotal = Array.from(document.querySelectorAll('#edit-custom-items-container .invoice-item-cost'))
+            .reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+        const discount = Math.max(0, normalTotal - dealTotal);
+
+        document.getElementById('edit-standard-total').value = Number.isFinite(normalTotal) ? Math.round(normalTotal) : '';
+        document.getElementById('edit-deal-discount').value = Number.isFinite(discount) ? Math.round(discount) : '';
+        document.getElementById('edit-final-invoice-total').value =
+            Number.isFinite(dealTotal + itemsTotal) ? Math.round(dealTotal + itemsTotal) : '';
+    };
+
+    const addInvoiceEditorCustomItem = (item = {}) => {
+        const container = document.getElementById('edit-custom-items-container');
+        if (!container) return;
+
+        const row = document.createElement('div');
+        row.className = 'invoice-custom-item-row';
+        row.style.cssText = 'display:grid;grid-template-columns:1.5fr 1.2fr auto;gap:0.5rem;align-items:center;margin-bottom:0.4rem;';
+        row.innerHTML = `
+            <input type="text" class="form-input invoice-item-name" placeholder="Item description" required style="padding:0.4rem 0.5rem;">
+            <input type="number" class="form-input invoice-item-cost" placeholder="Amount (₦)" min="1" step="1" required style="padding:0.4rem 0.5rem;">
+            <button type="button" class="btn btn-outline btn-remove-invoice-item" aria-label="Remove line item" style="width:auto;padding:0.4rem 0.55rem;color:#ef4444;border-color:#ef4444;"><i class="fas fa-trash"></i></button>
+        `;
+        row.querySelector('.invoice-item-name').value = item.name || '';
+        row.querySelector('.invoice-item-cost').value = item.cost || '';
+        row.querySelector('.invoice-item-name').addEventListener('input', updateInvoiceEditorPricingSummary);
+        row.querySelector('.invoice-item-cost').addEventListener('input', updateInvoiceEditorPricingSummary);
+        row.querySelector('.btn-remove-invoice-item').addEventListener('click', () => {
+            row.remove();
+            updateInvoiceEditorPricingSummary();
+        });
+        container.appendChild(row);
     };
 
     const openInvoiceEditor = (cfg, isApprovalReview = false) => {
         const modal = document.getElementById('invoice-editor-modal');
         if (!modal) return;
 
-        // Populate fields
+        invoiceEditorWasDeal = Boolean(cfg.isDeal || cfg.pricing?.isDeal);
+        invoiceEditorOriginalSpecs = { ...cfg.specs };
+        invoiceEditorDeal = invoiceEditorWasDeal ? {
+            dealId: cfg.dealId || null,
+            dealName: cfg.dealName || cfg.pricing.dealName || null,
+            dealPriceUsd: cfg.dealPriceUsd || null,
+            termsNotice: cfg.termsNotice || null
+        } : null;
+        invoicePricingRequestVersion += 1;
+
         document.getElementById('edit-config-id').value = cfg.configId;
         document.getElementById('edit-customer-email').value = cfg.customerEmail;
         document.getElementById('edit-customer-name').value = cfg.customerName || '';
@@ -3191,19 +4006,26 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('edit-inverter-model').value = cfg.specs.inverterModel || '5KVA';
         document.getElementById('edit-bat5-count').value = cfg.specs.battery5kwhCount || 0;
         document.getElementById('edit-bat15-count').value = cfg.specs.battery15kwhCount || 0;
-        
+
+        const itemsContainer = document.getElementById('edit-custom-items-container');
+        if (itemsContainer) itemsContainer.replaceChildren();
+        (invoiceEditorWasDeal && Array.isArray(cfg.customItems) ? cfg.customItems : [])
+            .forEach(addInvoiceEditorCustomItem);
+        const existingItemsTotal = (cfg.customItems || []).reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
+        const dealTotal = Number(cfg.dealPriceNgn ?? (cfg.pricing.totalCapExNgn - existingItemsTotal));
+        if (invoiceEditorDeal) invoiceEditorDeal.dealPriceNgn = dealTotal;
+
         document.getElementById('edit-hw-price').value = Math.round(cfg.pricing.hardwareTotalNgn);
         document.getElementById('edit-service-price').value = Math.round(cfg.pricing.serviceChargeNgn);
-        document.getElementById('edit-total-price').value = Math.round(cfg.pricing.totalCapExNgn);
+        document.getElementById('edit-total-price').value =
+            Math.round(invoiceEditorDeal ? dealTotal : cfg.pricing.totalCapExNgn);
+        updateInvoiceEditorPricingSummary();
 
-        // Pre-fill the email message textarea with standard letterhead greetings
         const customerName = cfg.customerName ? cfg.customerName.trim() : '';
         const greetingName = customerName || 'there';
         const defaultEmailMessage = `Hi ${greetingName},\n\nHere is your updated SwiphtGreen solar system invoice containing your customized design details and breakdown. Please review the attached PDF for the full invoice details and instructions on completing your payment.\n\nWarm regards,\nThe SwiphtGreen Team`;
-        
         document.getElementById('edit-email-message').value = defaultEmailMessage;
 
-        // Toggle Approval actions vs Submit button
         const btnSubmit = document.getElementById('btn-submit-invoice-edit');
         const approvalActions = document.getElementById('approval-actions-container');
 
@@ -3249,28 +4071,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 500);
 
     const recalculateInvoiceInModal = async () => {
-        const specs = {
-            panelCount: parseInt(document.getElementById('edit-panel-count').value, 10) || 0,
-            panelWattage: parseInt(document.getElementById('edit-panel-wattage').value, 10) || 530,
-            inverterCount: parseInt(document.getElementById('edit-inverter-count').value, 10) || 0,
-            inverterModel: document.getElementById('edit-inverter-model').value,
-            battery5kwhCount: parseInt(document.getElementById('edit-bat5-count').value, 10) || 0,
-            battery15kwhCount: parseInt(document.getElementById('edit-bat15-count').value, 10) || 0
-        };
+        const specs = getInvoiceEditorSpecs();
+        const specsChanged = invoiceEditorOriginalSpecs &&
+            Object.keys(invoiceEditorOriginalSpecs).some(key => String(specs[key]) !== String(invoiceEditorOriginalSpecs[key]));
+        if (invoiceEditorDeal && specsChanged) {
+            invoiceEditorDeal = null;
+            updateInvoiceEditorPricingSummary();
+        }
 
+        const requestVersion = ++invoicePricingRequestVersion;
         try {
             const response = await fetch('/api/calculate-custom', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ specs })
             });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Failed to recalculate invoice pricing.');
+            if (requestVersion !== invoicePricingRequestVersion) return;
 
-            if (response.ok) {
-                const data = await response.json();
-                document.getElementById('edit-hw-price').value = Math.round(data.pricing.hardwareTotalNgn);
-                document.getElementById('edit-service-price').value = Math.round(data.pricing.serviceChargeNgn);
-                document.getElementById('edit-total-price').value = Math.round(data.pricing.totalCapExNgn);
+            document.getElementById('edit-hw-price').value = Math.round(data.pricing.hardwareTotalNgn);
+            document.getElementById('edit-service-price').value = Math.round(data.pricing.serviceChargeNgn);
+            if (!invoiceEditorDeal) {
+                const itemsTotal = Array.from(document.querySelectorAll('#edit-custom-items-container .invoice-item-cost'))
+                    .reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
+                document.getElementById('edit-total-price').value = Math.round(data.pricing.totalCapExNgn + itemsTotal);
             }
+            updateInvoiceEditorPricingSummary();
         } catch (err) {
             console.error('[InvoiceEditor] Auto-recalculate failed:', err);
         }
@@ -3282,21 +4109,45 @@ document.addEventListener('DOMContentLoaded', () => {
         const configId = document.getElementById('edit-config-id').value;
         const customerName = document.getElementById('edit-customer-name').value.trim();
         const emailMessage = document.getElementById('edit-email-message').value.trim();
-        const specs = {
-            panelCount: parseInt(document.getElementById('edit-panel-count').value, 10),
-            panelWattage: parseInt(document.getElementById('edit-panel-wattage').value, 10),
-            inverterCount: parseInt(document.getElementById('edit-inverter-count').value, 10),
-            inverterModel: document.getElementById('edit-inverter-model').value,
-            battery5kwhCount: parseInt(document.getElementById('edit-bat5-count').value, 10),
-            battery15kwhCount: parseInt(document.getElementById('edit-bat15-count').value, 10)
-        };
-        
+        const specs = getInvoiceEditorSpecs();
+        let customItems = [];
+        try {
+            if (invoiceEditorWasDeal) customItems = readInvoiceEditorCustomItems();
+        } catch (err) {
+            alert(err.message);
+            return;
+        }
+
+        const customItemsTotal = customItems.reduce((sum, item) => sum + item.cost, 0);
+        const dealBaseTotal = parseFloat(document.getElementById('edit-total-price').value);
+        const hardwareTotalNgn = parseFloat(document.getElementById('edit-hw-price').value);
+        const serviceChargeNgn = parseFloat(document.getElementById('edit-service-price').value);
+        const standardTotal = hardwareTotalNgn + serviceChargeNgn;
         const pricing = {
-            hardwareTotalNgn: parseFloat(document.getElementById('edit-hw-price').value),
-            serviceChargeNgn: parseFloat(document.getElementById('edit-service-price').value),
-            totalCapExNgn: parseFloat(document.getElementById('edit-total-price').value),
+            hardwareTotalNgn,
+            serviceChargeNgn,
+            totalCapExNgn: invoiceEditorDeal ? dealBaseTotal + customItemsTotal : dealBaseTotal,
             usdRate: pricingData.usdRate || 1500
         };
+        const dealFields = invoiceEditorWasDeal ? {
+            isDeal: Boolean(invoiceEditorDeal),
+            dealId: invoiceEditorDeal ? invoiceEditorDeal.dealId : null,
+            dealName: invoiceEditorDeal ? invoiceEditorDeal.dealName : null,
+            dealPriceNgn: invoiceEditorDeal ? dealBaseTotal : null,
+            dealPriceUsd: invoiceEditorDeal
+                ? (invoiceEditorDeal.dealPriceUsd && dealBaseTotal === invoiceEditorDeal.dealPriceNgn
+                    ? invoiceEditorDeal.dealPriceUsd
+                    : Math.round(dealBaseTotal / pricing.usdRate))
+                : null,
+            termsNotice: invoiceEditorDeal ? invoiceEditorDeal.termsNotice : null,
+            originalPriceNgn: invoiceEditorDeal ? standardTotal : null,
+            customItems
+        } : {};
+        if (invoiceEditorDeal) {
+            pricing.isDeal = true;
+            pricing.dealName = invoiceEditorDeal.dealName;
+            pricing.originalCapExNgn = standardTotal;
+        }
 
         const totalStorage = (specs.battery5kwhCount * 5) + (specs.battery15kwhCount * 15);
         const pv_kWp = (specs.panelCount * specs.panelWattage) / 1000;
@@ -3322,6 +4173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     systemMetrics,
                     customerName,
                     emailMessage,
+                    ...dealFields,
                     status: 'INVOICED'
                 })
             });
@@ -3976,6 +4828,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elInvoiceEditForm) {
         elInvoiceEditForm.addEventListener('submit', submitInvoiceEdit);
     }
+
+    const btnAddInvoiceItem = document.getElementById('btn-add-invoice-item');
+    if (btnAddInvoiceItem) {
+        btnAddInvoiceItem.addEventListener('click', () => {
+            addInvoiceEditorCustomItem();
+            updateInvoiceEditorPricingSummary();
+        });
+    }
+
+    ['edit-hw-price', 'edit-service-price', 'edit-total-price'].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.addEventListener('input', updateInvoiceEditorPricingSummary);
+    });
 
     // Save Active configuration click listener
     const elBtnSaveCurrentConfig = document.getElementById('btn-save-current-config');

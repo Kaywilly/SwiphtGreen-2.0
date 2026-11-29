@@ -1,14 +1,20 @@
 const { google } = require('googleapis');
 const fs = require('fs');
+const crypto = require('crypto');
 
 let calendarClient = null;
+let lastRefreshToken = null;
 
 function getCalendarClient() {
-    if (calendarClient) return calendarClient;
+    if (process.env.CALENDAR_MOCK === 'true') {
+        return null;
+    }
 
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
     const refreshToken = process.env.GOOGLE_CALENDAR_REFRESH_TOKEN;
+
+    if (calendarClient && lastRefreshToken === refreshToken) return calendarClient;
 
     if (clientId && clientSecret && refreshToken) {
         try {
@@ -16,6 +22,7 @@ function getCalendarClient() {
             const oauth2Client = new google.auth.OAuth2(clientId, clientSecret);
             oauth2Client.setCredentials({ refresh_token: refreshToken });
             calendarClient = google.calendar({ version: 'v3', auth: oauth2Client });
+            lastRefreshToken = refreshToken;
             return calendarClient;
         } catch (err) {
             console.error('[CalendarService] Failed to initialize OAuth2 Calendar client:', err);
@@ -103,6 +110,7 @@ async function createSurveyEvent(email, startIso) {
 
     const startTime = new Date(startIso);
     const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour duration
+    const conferenceRequestId = `sg-meet-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
 
     const eventDetails = {
         summary: `SwiphtGreen Virtual Solar Survey: ${email}`,
@@ -118,30 +126,45 @@ async function createSurveyEvent(email, startIso) {
         attendees: [
             { email }
         ],
+        conferenceData: {
+            createRequest: {
+                requestId: conferenceRequestId,
+                conferenceSolutionKey: {
+                    type: 'hangoutsMeet'
+                }
+            }
+        },
         reminders: {
             useDefault: true
         }
     };
 
     if (!calendar) {
-        console.log('[CalendarService] Simulated creating Google Calendar Event:', eventDetails);
+        console.log('[CalendarService] Simulated creating Google Calendar Event with Meet link:', eventDetails);
         return {
             id: 'mock-event-id',
             htmlLink: 'https://calendar.google.com',
+            hangoutLink: 'https://meet.google.com/mock-meet-link',
             invitesSent: false
         };
     }
 
     const insertOptions = {
         calendarId,
+        conferenceDataVersion: 1,
         resource: eventDetails,
         sendUpdates: 'all' // Unconditionally send updates to attendees using OAuth2
     };
 
     try {
         const response = await calendar.events.insert(insertOptions);
+        const hangoutLink = response.data.hangoutLink ||
+            (response.data.conferenceData && response.data.conferenceData.entryPoints ?
+                response.data.conferenceData.entryPoints.find(e => e.entryPointType === 'video')?.uri : null) || null;
+
         return {
             ...response.data,
+            hangoutLink,
             invitesSent: true
         };
     } catch (error) {
@@ -191,7 +214,15 @@ async function getCalendarEvent(eventId) {
     const calendarId = process.env.GOOGLE_CALENDAR_ID || 'swiphtgreen@gmail.com';
     const calendar = getCalendarClient();
     if (!calendar) {
-        throw new Error('Calendar client is not initialized.');
+        console.warn('[CalendarService] Operating in simulated mode — returning mock event details.');
+        return {
+            id: eventId,
+            status: 'confirmed',
+            hangoutLink: 'https://meet.google.com/mock-meet-link',
+            attendees: [
+                { email: 'mock-customer@example.com', responseStatus: 'accepted' }
+            ]
+        };
     }
 
     const response = await calendar.events.get({

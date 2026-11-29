@@ -7,6 +7,36 @@ const https = require('https');
 const fontPath = path.resolve(__dirname, 'DejaVuSans.ttf');
 const fontBoldPath = path.resolve(__dirname, 'DejaVuSans-Bold.ttf');
 
+function calculateInvoiceSummary(pricing, customItems = []) {
+    const surchargesTotalNgn = customItems.length > 0
+        ? customItems.reduce((sum, item) => sum + parseFloat(item.cost || 0), 0)
+        : 0;
+    const standardSubtotalNgn = pricing.hardwareTotalNgn + pricing.serviceChargeNgn;
+    const standardWithSurchargesNgn = standardSubtotalNgn + surchargesTotalNgn;
+    const finalObligationNgn = pricing.totalCapExNgn;
+    const discountNgn = Math.max(0, standardWithSurchargesNgn - finalObligationNgn);
+    const discountPercentage = standardWithSurchargesNgn > 0
+        ? Math.round((discountNgn / standardWithSurchargesNgn) * 100)
+        : 0;
+
+    return {
+        surchargesTotalNgn,
+        standardSubtotalNgn,
+        standardWithSurchargesNgn,
+        finalObligationNgn,
+        discountNgn,
+        discountPercentage
+    };
+}
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+})[character]);
+
 /**
  * Ensures that Unicode-complete fonts (DejaVu Sans) are downloaded locally to correct
  * Naira (₦) and Approximately Equal (≈) glyph-rendering issues.
@@ -183,7 +213,7 @@ async function generateInvoicePdf(details, customerName, email) {
             }
 
             // Custom Line Items / Surcharges row
-            if (details.customItems && details.customItems.length > 0) {
+            if (!details.isDeal && details.customItems && details.customItems.length > 0) {
                 details.customItems.forEach(item => {
                     doc.text(`Custom: ${item.name}`, 55, y)
                        .text('1', 380, y, { width: 40, align: 'center' })
@@ -222,16 +252,25 @@ async function generateInvoicePdf(details, customerName, email) {
             const formattedNgn = (val) => Math.round(val).toLocaleString('en-NG');
             const formattedUsd = (val) => Math.round(val / rate).toLocaleString('en-US');
 
-            const hasCustomItems = details.customItems && details.customItems.length > 0;
-            const surchargesTotalNgn = hasCustomItems ? details.customItems.reduce((sum, item) => sum + parseFloat(item.cost || 0), 0) : 0;
-            const standardSubtotalNgn = details.pricing.hardwareTotalNgn + details.pricing.serviceChargeNgn;
-            const standardWithSurchargesNgn = standardSubtotalNgn + surchargesTotalNgn;
-            const finalObligationNgn = details.pricing.totalCapExNgn;
-            const discountNgn = Math.max(0, standardWithSurchargesNgn - finalObligationNgn);
-            const discountPercentage = standardWithSurchargesNgn > 0 ? Math.round((discountNgn / standardWithSurchargesNgn) * 100) : 0;
+            const {
+                surchargesTotalNgn,
+                standardSubtotalNgn,
+                standardWithSurchargesNgn,
+                finalObligationNgn,
+                discountNgn,
+                discountPercentage
+            } = calculateInvoiceSummary(details.pricing, details.customItems || []);
+            const dealBaseTotalNgn = details.dealPriceNgn != null
+                ? Number(details.dealPriceNgn)
+                : finalObligationNgn - surchargesTotalNgn;
 
             let rectHeight = 100;
-            if (surchargesTotalNgn > 0) rectHeight += 15;
+            if (details.isDeal) {
+                rectHeight += 30;
+                rectHeight += (details.customItems || []).length * 15;
+            } else if (surchargesTotalNgn > 0) {
+                rectHeight += 15;
+            }
             if (discountNgn > 0) rectHeight += 15;
 
             doc.fillColor('#049f82')
@@ -251,16 +290,34 @@ async function generateInvoicePdf(details, customerName, email) {
             doc.text(`Service Fee (Delivery, Installation & Commissioning):`, 65, lineY)
                .text(`₦${formattedNgn(details.pricing.serviceChargeNgn)}  (≈ $${formattedUsd(details.pricing.serviceChargeNgn)})`, 300, lineY, { align: 'right', width: 235 });
 
-            if (surchargesTotalNgn > 0) {
+            if (details.isDeal) {
                 lineY += 15;
-                doc.text(`Surcharges & Custom Accessories:`, 65, lineY)
-                   .text(`₦${formattedNgn(surchargesTotalNgn)}  (≈ $${formattedUsd(surchargesTotalNgn)})`, 300, lineY, { align: 'right', width: 235 });
+                doc.font(fontBold).text(`Normal Total:`, 65, lineY)
+                   .text(`₦${formattedNgn(standardSubtotalNgn)}  (≈ $${formattedUsd(standardSubtotalNgn)})`, 300, lineY, { align: 'right', width: 235 });
+                doc.font(fontReg);
             }
 
             if (discountNgn > 0) {
                 lineY += 15;
-                doc.text(`Special Discount Offered (${discountPercentage}% Off):`, 65, lineY)
+                doc.text(details.isDeal ? `Deal Discount (${discountPercentage}% Off):` : `Special Discount Offered (${discountPercentage}% Off):`, 65, lineY)
                    .text(`-₦${formattedNgn(discountNgn)}  (≈ -$${formattedUsd(discountNgn)})`, 300, lineY, { align: 'right', width: 235 });
+            }
+
+            if (details.isDeal) {
+                lineY += 15;
+                doc.font(fontBold).text(`Deal Total:`, 65, lineY)
+                   .text(`₦${formattedNgn(dealBaseTotalNgn)}  (≈ $${formattedUsd(dealBaseTotalNgn)})`, 300, lineY, { align: 'right', width: 235 });
+                doc.font(fontReg);
+
+                (details.customItems || []).forEach(item => {
+                    lineY += 15;
+                    doc.text(`Additional: ${item.name}`, 65, lineY, { width: 225, ellipsis: true })
+                       .text(`₦${formattedNgn(item.cost)}  (≈ $${formattedUsd(item.cost)})`, 300, lineY, { align: 'right', width: 235 });
+                });
+            } else if (surchargesTotalNgn > 0) {
+                lineY += 15;
+                doc.text(`Surcharges & Custom Accessories:`, 65, lineY)
+                   .text(`₦${formattedNgn(surchargesTotalNgn)}  (≈ $${formattedUsd(surchargesTotalNgn)})`, 300, lineY, { align: 'right', width: 235 });
             }
 
             lineY += 15;
@@ -272,7 +329,7 @@ async function generateInvoicePdf(details, customerName, email) {
 
             lineY += 8;
             doc.font(fontBold).fontSize(11.5)
-               .text(`Total Solar Investment:`, 65, lineY)
+               .text(details.isDeal ? `Final Amount Due:` : `Total Solar Investment:`, 65, lineY)
                .text(`₦${formattedNgn(finalObligationNgn)}  (≈ $${formattedUsd(finalObligationNgn)})`, 300, lineY, { align: 'right', width: 235 });
 
             y += rectHeight + 15; // Space after Financial Summary Box
@@ -530,13 +587,25 @@ async function sendQuoteEmail(email, details, bookingInfo = null, customEmailMes
     }
 
     // Dynamic Surcharges and Discount percentage
-    const hasCustomItems = details.customItems && details.customItems.length > 0;
-    const surchargesTotalNgn = hasCustomItems ? details.customItems.reduce((sum, item) => sum + parseFloat(item.cost || 0), 0) : 0;
-    const standardSubtotalNgn = pricing.hardwareTotalNgn + pricing.serviceChargeNgn;
-    const standardWithSurchargesNgn = standardSubtotalNgn + surchargesTotalNgn;
-    const finalObligationNgn = pricing.totalCapExNgn;
-    const discountNgn = Math.max(0, standardWithSurchargesNgn - finalObligationNgn);
-    const discountPercentage = standardWithSurchargesNgn > 0 ? Math.round((discountNgn / standardWithSurchargesNgn) * 100) : 0;
+    const {
+        surchargesTotalNgn,
+        standardSubtotalNgn,
+        standardWithSurchargesNgn,
+        finalObligationNgn,
+        discountNgn,
+        discountPercentage
+    } = calculateInvoiceSummary(pricing, details.customItems || []);
+    const dealBaseTotalNgn = details.dealPriceNgn != null
+        ? Number(details.dealPriceNgn)
+        : finalObligationNgn - surchargesTotalNgn;
+    const dealCustomItemRows = details.isDeal
+        ? (details.customItems || []).map(item => `
+            <tr>
+                <td style="padding: 8px 0; color: #474848;"><strong>Additional: ${escapeHtml(item.name)}</strong></td>
+                <td style="padding: 8px 0; text-align: right;">₦${formattedNgn(item.cost)} (≈ $${formattedUsd(item.cost)})</td>
+            </tr>
+        `).join('')
+        : '';
 
     const htmlContent = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb; color: #131313;">
@@ -600,13 +669,24 @@ async function sendQuoteEmail(email, details, bookingInfo = null, customEmailMes
                     <td style="padding: 8px 0; color: #474848;"><strong>Service Fee (Delivery & Install):</strong></td>
                     <td style="padding: 8px 0; text-align: right;">₦${formattedNgn(pricing.serviceChargeNgn)} (≈ $${formattedUsd(pricing.serviceChargeNgn)})</td>
                 </tr>
-                ${surchargesTotalNgn > 0 ? `
+                ${details.isDeal ? `
+                <tr>
+                    <td style="padding: 8px 0; color: #047857; font-weight: bold;"><strong>Normal Total:</strong></td>
+                    <td style="padding: 8px 0; text-align: right; font-weight: bold;">₦${formattedNgn(standardSubtotalNgn)} (≈ $${formattedUsd(standardSubtotalNgn)})</td>
+                </tr>
+                ${dealCustomItemRows}
+                ` : surchargesTotalNgn > 0 ? `
                 <tr>
                     <td style="padding: 8px 0; color: #474848;"><strong>Surcharges & Custom Accessories:</strong></td>
                     <td style="padding: 8px 0; text-align: right;">₦${formattedNgn(surchargesTotalNgn)} (≈ $${formattedUsd(surchargesTotalNgn)})</td>
                 </tr>
                 ` : ''}
-                ${discountNgn > 0 ? `
+                ${details.isDeal ? (discountNgn > 0 ? `
+                <tr>
+                    <td style="padding: 8px 0; color: #e11d48;"><strong>Deal Discount (${discountPercentage}% Off):</strong></td>
+                    <td style="padding: 8px 0; text-align: right; color: #e11d48; font-weight: bold;">-₦${formattedNgn(discountNgn)} (≈ -$${formattedUsd(discountNgn)})</td>
+                </tr>
+                ` : '') : discountNgn > 0 ? `
                 <tr>
                     <td style="padding: 8px 0; color: #474848; font-weight: bold; color: #049f82;"><strong>Standard Catalog Subtotal:</strong></td>
                     <td style="padding: 8px 0; text-align: right; font-weight: bold;">₦${formattedNgn(standardWithSurchargesNgn)} (≈ $${formattedUsd(standardWithSurchargesNgn)})</td>
@@ -616,8 +696,14 @@ async function sendQuoteEmail(email, details, bookingInfo = null, customEmailMes
                     <td style="padding: 8px 0; text-align: right; color: #e11d48; font-weight: bold;">-₦${formattedNgn(discountNgn)} (≈ -$${formattedUsd(discountNgn)})</td>
                 </tr>
                 ` : ''}
+                ${details.isDeal ? `
+                <tr>
+                    <td style="padding: 8px 0; color: #047857; font-weight: bold;"><strong>Deal Total:</strong></td>
+                    <td style="padding: 8px 0; text-align: right; color: #047857; font-weight: bold;">₦${formattedNgn(dealBaseTotalNgn)} (≈ $${formattedUsd(dealBaseTotalNgn)})</td>
+                </tr>
+                ` : ''}
                 <tr style="border-top: 1px solid #049f82; font-weight: bold; font-size: 1.1rem;">
-                    <td style="padding: 12px 0; color: #131313;">Total Investment:</td>
+                    <td style="padding: 12px 0; color: #131313;">${details.isDeal ? 'Final Amount Due:' : 'Total Investment:'}</td>
                     <td style="padding: 12px 0; text-align: right; color: #049f82;">₦${formattedNgn(pricing.totalCapExNgn)} (≈ $${formattedUsd(pricing.totalCapExNgn)})</td>
                 </tr>
             </table>
@@ -685,7 +771,7 @@ async function sendQuoteEmail(email, details, bookingInfo = null, customEmailMes
     });
 }
 
-function generateIcsFileContent(email, startIsoString) {
+function generateIcsFileContent(email, startIsoString, hangoutLink = null) {
     const startTime = new Date(startIsoString);
     const endTime = new Date(startTime.getTime() + 60 * 60 * 1000); // 1 hour duration
 
@@ -703,6 +789,10 @@ function generateIcsFileContent(email, startIsoString) {
     const start = formatDateIcs(startTime);
     const end = formatDateIcs(endTime);
     const uid = `swiphtgreen-survey-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}@swiphtgreen.com`;
+    const location = hangoutLink || 'Google Meet Video Call';
+    const description = hangoutLink
+        ? `Virtual technical survey and negotiation session for your SwiphtGreen Solar installation. Join Google Meet: ${hangoutLink}`
+        : `Virtual technical survey and negotiation session for your SwiphtGreen Solar installation. Customer: ${email}`;
 
     return [
         'BEGIN:VCALENDAR',
@@ -716,8 +806,8 @@ function generateIcsFileContent(email, startIsoString) {
         `DTSTART:${start}`,
         `DTEND:${end}`,
         'SUMMARY:SwiphtGreen Virtual Solar Survey & Negotiation',
-        `DESCRIPTION:Virtual technical survey and negotiation session for your SwiphtGreen Solar installation. Customer: ${email}`,
-        'LOCATION:Virtual Meeting',
+        `DESCRIPTION:${description}`,
+        `LOCATION:${location}`,
         'STATUS:CONFIRMED',
         'SEQUENCE:0',
         'END:VEVENT',
@@ -725,7 +815,7 @@ function generateIcsFileContent(email, startIsoString) {
     ].join('\r\n');
 }
 
-async function sendBookingConfirmationEmail(email, startIsoString) {
+async function sendBookingConfirmationEmail(email, startIsoString, options = {}) {
     const startTime = new Date(startIsoString);
     const hours = (startTime.getUTCHours() + 1) % 24;
     const formattedTime = `${hours > 12 ? hours - 12 : hours}:00 ${hours >= 12 ? 'PM' : 'AM'} WAT`;
@@ -735,7 +825,8 @@ async function sendBookingConfirmationEmail(email, startIsoString) {
     
     const formattedDate = `${dayNames[startTime.getUTCDay()]}, ${startTime.getUTCDate()} ${monthNames[startTime.getUTCMonth()]} ${startTime.getUTCFullYear()}`;
 
-    const icsContent = generateIcsFileContent(email, startIsoString);
+    const hangoutLink = options && options.hangoutLink ? options.hangoutLink : null;
+    const icsContent = generateIcsFileContent(email, startIsoString, hangoutLink);
     const icsBase64 = Buffer.from(icsContent).toString('base64');
 
     const htmlContent = `
@@ -755,15 +846,26 @@ async function sendBookingConfirmationEmail(email, startIsoString) {
             <div style="background-color: #ddfdf7; padding: 15px; border-radius: 8px; border-left: 4px solid #0afacd; margin: 25px 0;">
                 <p style="margin: 0 0 8px 0; font-size: 1rem; color: #131313;"><strong>Appointment Details:</strong></p>
                 <p style="margin: 0 0 6px 0; font-size: 0.95rem; color: #474848;">📅 <strong>Date:</strong> ${formattedDate}</p>
-                <p style="margin: 0; font-size: 0.95rem; color: #474848;">⏰ <strong>Time:</strong> ${formattedTime}</p>
+                <p style="margin: 0 0 6px 0; font-size: 0.95rem; color: #474848;">⏰ <strong>Time:</strong> ${formattedTime}</p>
+                <p style="margin: 0; font-size: 0.95rem; color: #474848;">📍 <strong>Platform:</strong> Google Meet Video Call</p>
+            </div>
+
+            ${hangoutLink ? `
+            <div style="background-color: #ffffff; border: 1.5px solid #049f82; border-radius: 8px; padding: 18px; text-align: center; margin: 25px 0;">
+                <p style="margin: 0 0 10px 0; font-size: 0.95rem; font-weight: 700; color: #131313;">Your Google Meet Video Link:</p>
+                <a href="${hangoutLink}" target="_blank" style="display: inline-block; background-color: #049f82; color: #ffffff; text-decoration: none; font-weight: 700; padding: 12px 24px; border-radius: 6px; font-size: 0.95rem; letter-spacing: 0.3px;">Join Google Meet</a>
+                <p style="margin: 10px 0 0 0; font-size: 0.8rem; color: #474848;">Direct URL: <a href="${hangoutLink}" target="_blank" style="color: #049f82;">${hangoutLink}</a></p>
+            </div>
+            ` : ''}
+
+            <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 15px; border-radius: 6px; margin: 20px 0;">
+                <p style="margin: 0; font-size: 0.85rem; color: #92400e; line-height: 1.5;">
+                    ⚠️ <strong>Important Next Step:</strong> A Google Calendar invite has also been dispatched to your email. Please open the calendar invitation and select <strong>'Yes'</strong> to accept the meeting so our technical lead knows you have confirmed your slot.
+                </p>
             </div>
 
             <p style="font-size: 0.95rem; line-height: 1.6; color: #474848;">
                 We have attached a calendar invitation (<strong>survey-appointment.ics</strong>) to this email. You can open or double-click the attachment on your phone or computer to automatically add this meeting directly to your personal calendar (Google Calendar, Apple Calendar, or Outlook).
-            </p>
-
-            <p style="font-size: 0.95rem; line-height: 1.6; color: #474848; margin-top: 15px;">
-                Our lead surveyor or sales specialist will contact you via email with your video meeting invite link prior to the scheduled time. We look forward to working with you to finalize your customized system and apply any active negotiation discounts!
             </p>
 
             <hr style="border: 0; border-top: 1px solid #ddfdf7; margin: 30px 0;" />
@@ -777,6 +879,81 @@ async function sendBookingConfirmationEmail(email, startIsoString) {
     return sendEmail({
         to: [{ email }],
         subject: `Confirmed: SwiphtGreen Virtual Survey on ${formattedDate} at ${formattedTime}`,
+        htmlContent,
+        attachment: [
+            {
+                name: 'survey-appointment.ics',
+                content: icsBase64
+            }
+        ]
+    });
+}
+
+async function sendRSVPReminderEmail(email, details = {}) {
+    const { startIsoString, hangoutLink, reminderNumber } = details;
+    const startTime = new Date(startIsoString);
+    const hours = (startTime.getUTCHours() + 1) % 24;
+    const formattedTime = `${hours > 12 ? hours - 12 : hours}:00 ${hours >= 12 ? 'PM' : 'AM'} WAT`;
+    
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    
+    const formattedDate = `${dayNames[startTime.getUTCDay()]}, ${startTime.getUTCDate()} ${monthNames[startTime.getUTCMonth()]} ${startTime.getUTCFullYear()}`;
+
+    const icsContent = generateIcsFileContent(email, startIsoString, hangoutLink);
+    const icsBase64 = Buffer.from(icsContent).toString('base64');
+
+    const htmlContent = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb; color: #131313;">
+            <div style="text-align: center; border-bottom: 2px solid #049f82; padding-bottom: 15px; margin-bottom: 25px;">
+                <h1 style="color: #049f82; margin: 0;">SwiphtGreen</h1>
+                <p style="color: #474848; font-size: 0.9rem; margin: 5px 0 0 0;">Virtual Survey Reminder — Action Required</p>
+            </div>
+            
+            <p style="font-size: 1rem; line-height: 1.6; color: #474848;">
+                Hello,
+            </p>
+            <p style="font-size: 1rem; line-height: 1.6; color: #474848;">
+                This is a friendly reminder regarding your upcoming virtual technical solar survey and price negotiation session with the SwiphtGreen team.
+            </p>
+            
+            <div style="background-color: #ddfdf7; padding: 15px; border-radius: 8px; border-left: 4px solid #0afacd; margin: 25px 0;">
+                <p style="margin: 0 0 8px 0; font-size: 1rem; color: #131313;"><strong>Session Details:</strong></p>
+                <p style="margin: 0 0 6px 0; font-size: 0.95rem; color: #474848;">📅 <strong>Date:</strong> ${formattedDate}</p>
+                <p style="margin: 0 0 6px 0; font-size: 0.95rem; color: #474848;">⏰ <strong>Time:</strong> ${formattedTime}</p>
+                <p style="margin: 0; font-size: 0.95rem; color: #474848;">📍 <strong>Platform:</strong> Google Meet</p>
+            </div>
+
+            <div style="background-color: #fffbeb; border: 1.5px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 25px 0;">
+                <p style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 700; color: #92400e;">Action Required: Accept Calendar Invite</p>
+                <p style="margin: 0; font-size: 0.9rem; color: #78350f; line-height: 1.5;">
+                    Our records show that your Google Calendar invitation has not yet been accepted. Please open the calendar invitation in your email or calendar app and click <strong>'Yes'</strong> to accept the meeting. This ensures your slot is secured and our technical lead is ready.
+                </p>
+            </div>
+
+            ${hangoutLink ? `
+            <div style="background-color: #ffffff; border: 1px solid #049f82; border-radius: 8px; padding: 15px; text-align: center; margin: 20px 0;">
+                <p style="margin: 0 0 10px 0; font-size: 0.9rem; font-weight: 600; color: #131313;">Direct Meeting Link:</p>
+                <a href="${hangoutLink}" target="_blank" style="display: inline-block; background-color: #049f82; color: #ffffff; text-decoration: none; font-weight: 700; padding: 10px 20px; border-radius: 6px; font-size: 0.95rem;">Join Google Meet</a>
+                <p style="margin: 8px 0 0 0; font-size: 0.8rem; color: #474848;"><a href="${hangoutLink}" target="_blank" style="color: #049f82;">${hangoutLink}</a></p>
+            </div>
+            ` : ''}
+
+            <p style="font-size: 0.9rem; line-height: 1.6; color: #474848; margin-top: 15px;">
+                You can also open the attached <strong>survey-appointment.ics</strong> file on your device to immediately add and confirm the appointment.
+            </p>
+
+            <hr style="border: 0; border-top: 1px solid #ddfdf7; margin: 30px 0;" />
+            <p style="color: #474848; font-size: 0.75rem; text-align: center; margin: 0;">
+                Need to reschedule? Reply directly to this email or reach us at swiphtgreen@gmail.com.<br>
+                © 2026 SwiphtGreen. All rights reserved.
+            </p>
+        </div>
+    `;
+
+    return sendEmail({
+        to: [{ email }],
+        subject: `Action Required: Please accept your SwiphtGreen Virtual Survey Invite (${formattedDate})`,
         htmlContent,
         attachment: [
             {
@@ -1407,8 +1584,10 @@ module.exports = {
     sendOtpEmail,
     sendQuoteEmail,
     sendBookingConfirmationEmail,
+    sendRSVPReminderEmail,
     sendReceiptEmail,
     generateInvoicePdf,
+    calculateInvoiceSummary,
     generateReceiptPdf,
     sendInvestorPledgeEmail,
     sendInvestorApprovalEmail,

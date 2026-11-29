@@ -1,5 +1,5 @@
 
-require('dotenv').config();
+require('dotenv').config({ override: true });
 const express = require('express');
 const axios = require('axios');
 const bodyParser = require('body-parser');
@@ -13,55 +13,42 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { google } = require('googleapis');
 const { Storage } = require('@google-cloud/storage');
 
+const { createDbHelper, FirestoreRateLimitStore, loadMockStore, resolveDbMode } = require('./services/dbHelper');
 const { calculateSystemPackage, getPowerProfile } = require('./utils/solarSizingEngine');
 const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus, getDeals } = require('./services/sheetsService');
 const { getUsdToNgnRate } = require('./services/currencyService');
-const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
+const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
 const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent } = require('./services/calendarService');
-const { logAdminEvent } = require('./services/eventLogService');
+const { createEventLogService } = require('./services/eventLogService');
 
 // --- Initialization ---
 const app = express();
 const port = process.env.PORT || 3000;
+const { isCloudRun, isDevMock } = resolveDbMode();
+const projectId = process.env.GCP_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'swiphtgreen-prod';
 
 let db, storage, bucket;
+let dbHelper;
 
-if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH && fs.existsSync(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH) && process.env.GCS_KEY_PATH && fs.existsSync(process.env.GCS_KEY_PATH)) {
-    // --- Local / Key-based Initialization ---
-    console.log('Initializing Firebase and GCS with key files...');
-    const serviceAccount = require(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH);
-    initializeApp({
-        credential: cert(serviceAccount)
-    });
+if (!isDevMock) {
+    const serviceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH;
+    if (serviceAccountPath && fs.existsSync(serviceAccountPath)) {
+        const serviceAccount = require(serviceAccountPath);
+        initializeApp({ credential: cert(serviceAccount), projectId });
+    } else {
+        initializeApp({ projectId });
+    }
     db = getFirestore();
 
-    storage = new Storage({
-        keyFilename: process.env.GCS_KEY_PATH,
-        projectId: process.env.GCP_PROJECT_ID,
-    });
-    bucket = storage.bucket(process.env.GCS_BUCKET_NAME || 'swiphtgreen-media');
-} else if (process.env.NODE_ENV === 'production' || process.env.K_SERVICE) {
-    // --- Cloud Run Production Initialization (Native ADC) ---
-    console.log('Initializing Firebase and GCS using Cloud Run Application Default Credentials...');
-    initializeApp({
-        projectId: process.env.GCP_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'swiphtgreen-prod'
-    });
-    db = getFirestore();
-
-    storage = new Storage({
-        projectId: process.env.GCP_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || 'swiphtgreen-prod'
-    });
+    const storageOptions = { projectId };
+    if (process.env.GCS_KEY_PATH && fs.existsSync(process.env.GCS_KEY_PATH)) {
+        storageOptions.keyFilename = process.env.GCS_KEY_PATH;
+    }
+    storage = new Storage(storageOptions);
     bucket = storage.bucket(process.env.GCS_BUCKET_NAME || 'swiphtgreen-media');
 } else {
-    // --- Development Mock Initialization ---
-    console.warn('--- DEVELOPMENT MODE: Using mock database and storage. ---');
-    db = {
-        collection: () => ({
-            where: () => ({
-                get: () => Promise.resolve({ empty: true })
-            })
-        })
-    };
+    console.warn('*** LOCAL MOCK DATABASE ENABLED. No Firestore writes will be made. Set USE_REAL_DB_LOCALLY=true only when intentionally testing against Firestore. ***');
+    db = null;
     storage = {
         bucket: () => ({
             // Mock any required GCS functions here
@@ -82,9 +69,14 @@ const globalLimiter = rateLimit({
     max: 1000, // limit each IP to 1000 requests per 15 mins
     message: { error: 'Too many requests from this IP, please try again later.' },
     standardHeaders: true,
-    legacyHeaders: false
+    legacyHeaders: false,
+    store: new FirestoreRateLimitStore({
+        incrementCounter: (...args) => dbHelper.incrementCounter(...args),
+        decrementCounter: (...args) => dbHelper.decrementCounter(...args),
+        deleteDoc: (...args) => dbHelper.deleteDoc(...args)
+    }, 15 * 60 * 1000)
 });
-app.use(globalLimiter);
+app.use('/api', globalLimiter);
 
 // Raw body parser for Kuda webhook verification
 app.use(express.json({
@@ -114,7 +106,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
  * @description Handles Kuda Bank webhook for payment notifications.
  * @access Public
  */
-app.post('/api/kuda/webhook', (req, res) => {
+app.post('/api/kuda/webhook', async (req, res) => {
     const signature = req.headers['x-kuda-signature'];
     const secret = process.env.KUDA_WEBHOOK_SECRET;
 
@@ -130,28 +122,26 @@ app.post('/api/kuda/webhook', (req, res) => {
 
     const { event, data } = req.body;
 
-    // Process the webhook event
     if (event === 'transfer.successful') {
         const orderRef = data.reference;
         const transactionId = data.transactionId;
 
-        // Update order status in Firestore
-        const ordersRef = db.collection('orders').where('orderReferenceCode', '==', orderRef);
-        ordersRef.get().then(snapshot => {
-            if (snapshot.empty) {
+        try {
+            const orders = await dbHelper.getCollection('orders', [
+                { field: 'orderReferenceCode', operator: '==', value: orderRef }
+            ]);
+            if (orders.length === 0) {
                 console.log('No matching orders found.');
-                return;
-            }
-            snapshot.forEach(doc => {
-                doc.ref.update({
+            } else {
+                await Promise.all(orders.map(order => dbHelper.updateDoc('orders', order.id, {
                     status: 'PAYMENT_RECEIVED',
                     'paymentTracking.kudaTransactionId': transactionId
-                });
-            });
-        }).catch(err => {
-            console.error('Error updating order:', err);
-            // Optionally, you could have a retry mechanism or alert an admin
-        });
+                })));
+            }
+        } catch (error) {
+            console.error('Error updating order:', error);
+            return res.status(500).send('Failed to update order.');
+        }
     }
 
     res.status(200).send('Webhook received');
@@ -449,109 +439,37 @@ app.post('/api/calculate-custom', async (req, res) => {
 
 // --- Interactive Configuration System Support & RBAC ---
 
-const isDevMock = !process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH || !fs.existsSync(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_PATH);
-
 const mockStore = {
     otps: {},
     sessions: {},
     rate_limits: {},
     users: {},
     user_configs: {},
-    booked_slots: {}
+    booked_slots: {},
+    gift_power_submissions: {},
+    gift_power_bookings: {},
+    admin_events: {},
+    admin_tab_state: {}
 };
 
 const MOCK_STORE_FILE = path.resolve(__dirname, 'mockStore.json');
 
 function saveMockStore() {
-    if (isDevMock) {
-        try {
-            fs.writeFileSync(MOCK_STORE_FILE, JSON.stringify(mockStore, null, 4), 'utf8');
-        } catch (err) {
-            console.error('[DevMock] Failed to persist mockStore:', err);
-        }
+    if (!isDevMock || isCloudRun) {
+        return;
     }
+    fs.writeFileSync(MOCK_STORE_FILE, JSON.stringify(mockStore, null, 4), 'utf8');
 }
 
-function loadMockStore() {
-    if (isDevMock && fs.existsSync(MOCK_STORE_FILE)) {
-        try {
-            const fileData = JSON.parse(fs.readFileSync(MOCK_STORE_FILE, 'utf8'));
-            Object.assign(mockStore, fileData);
-            console.log('[DevMock] Restored existing configurations and sessions from mockStore.json.');
-        } catch (err) {
-            console.warn('[DevMock] Failed to restore mockStore.json:', err);
-        }
-    }
-}
-
-// Load existing store data on startup
-loadMockStore();
-
-/**
- * Robust, resilient database abstraction layer.
- * Gracefully and seamlessly falls back to secure local memory when GCP Service Account lacks Firestore roles.
- */
-const dbHelper = {
-    async getDoc(collection, docId) {
-        if (!isDevMock) {
-            try {
-                const snap = await db.collection(collection).doc(docId).get();
-                return { exists: snap.exists, data: () => snap.data() };
-            } catch (err) {
-                console.warn(`[Firestore Fallback] GET ${collection}/${docId} failed: ${err.message}. Falling back to memory store.`);
-            }
-        }
-        if (!mockStore[collection]) mockStore[collection] = {};
-        const data = mockStore[collection][docId];
-        return { exists: !!data, data: () => data };
-    },
-
-    async setDoc(collection, docId, data) {
-        if (!isDevMock) {
-            try {
-                await db.collection(collection).doc(docId).set(data);
-                return true;
-            } catch (err) {
-                console.warn(`[Firestore Fallback] SET ${collection}/${docId} failed: ${err.message}. Falling back to memory store.`);
-            }
-        }
-        if (!mockStore[collection]) mockStore[collection] = {};
-        mockStore[collection][docId] = data;
-        saveMockStore();
-        return true;
-    },
-
-    async updateDoc(collection, docId, data) {
-        if (!isDevMock) {
-            try {
-                await db.collection(collection).doc(docId).update(data);
-                return true;
-            } catch (err) {
-                console.warn(`[Firestore Fallback] UPDATE ${collection}/${docId} failed: ${err.message}. Falling back to memory store.`);
-            }
-        }
-        if (!mockStore[collection]) mockStore[collection] = {};
-        mockStore[collection][docId] = { ...(mockStore[collection][docId] || {}), ...data };
-        saveMockStore();
-        return true;
-    },
-
-    async deleteDoc(collection, docId) {
-        if (!isDevMock) {
-            try {
-                await db.collection(collection).doc(docId).delete();
-                return true;
-            } catch (err) {
-                console.warn(`[Firestore Fallback] DELETE ${collection}/${docId} failed: ${err.message}. Falling back to memory store.`);
-            }
-        }
-        if (mockStore[collection]) {
-            delete mockStore[collection][docId];
-            saveMockStore();
-        }
-        return true;
-    }
-};
+loadMockStore(mockStore, MOCK_STORE_FILE, isDevMock, isCloudRun);
+dbHelper = createDbHelper({
+    db,
+    mockStore,
+    isDevMock,
+    isCloudRun,
+    persistMockStore: saveMockStore
+});
+const { logAdminEvent } = createEventLogService(dbHelper);
 
 /**
  * Parses cookies from raw request headers.
@@ -609,19 +527,16 @@ app.post('/api/auth/request-otp', async (req, res) => {
 
     try {
         // Rate limiting OTP requests: max 3 requests per 10 minutes per email
-        let requests = [];
-        const limitSnap = await dbHelper.getDoc('rate_limits', `otp_request_${email}`);
-        if (limitSnap.exists) {
-            requests = limitSnap.data().requests || [];
-        }
-
-        requests = requests.filter(time => now - time < 10 * 60 * 1000);
-        if (requests.length >= 3) {
+        const requestLimit = await dbHelper.consumeSlidingWindow(
+            'rate_limits',
+            `otp_request_${email}`,
+            now,
+            10 * 60 * 1000,
+            3
+        );
+        if (!requestLimit.allowed) {
             return res.status(429).json({ error: 'Too many OTP requests. Please wait up to 10 minutes before requesting again.' });
         }
-
-        requests.push(now);
-        await dbHelper.setDoc('rate_limits', `otp_request_${email}`, { requests });
 
         // Generate 6-digit code
         const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -642,14 +557,16 @@ app.post('/api/auth/request-otp', async (req, res) => {
         // Send OTP Email via Brevo helper
         try {
             await sendOtpEmail(email, otpCode);
-            console.log(`[Auth] OTP ${otpCode} successfully dispatched to ${email}`);
+            console.log(`[Auth] OTP successfully dispatched to ${email}`);
             return res.json({ success: true, message: 'OTP code has been sent to your email.' });
         } catch (emailErr) {
-            console.warn(`[Auth] SMTP delivery failed. Entering Local Developer Failsafe Mode:`);
-            console.warn(`****************************************************************`);
-            console.warn(`  [Failsafe] SMTP Socket blocked. OTP code for ${email} is: ${otpCode}  `);
-            console.warn(`****************************************************************`);
-            return res.json({ success: true, message: 'OTP code generated (Local console fallback active).' });
+            if (isDevMock) {
+                console.warn('[Auth] OTP email delivery failed in local mock mode; OTP is available in local server output.');
+                console.warn(`[Auth] Local OTP for ${email}: ${otpCode}`);
+                return res.json({ success: true, message: 'OTP code generated (local console fallback active).' });
+            }
+            console.error('[Auth] OTP email delivery failed:', emailErr);
+            return res.status(502).json({ error: 'OTP was saved, but email delivery failed. Please try again.' });
         }
     } catch (err) {
         console.error('[Auth] Request OTP failed:', err);
@@ -704,9 +621,6 @@ app.post('/api/auth/verify-otp', async (req, res) => {
             return res.status(400).json({ error: `Incorrect verification code. ${5 - newAttempts} attempts remaining.` });
         }
 
-        // Success - clean up OTP document
-        await dbHelper.deleteDoc('otps', email);
-
         // Retrieve Role from Google Sheets Authorized_Users tab
         let role = 'CUSTOMER';
         let firstName = '';
@@ -753,28 +667,35 @@ app.post('/api/auth/verify-otp', async (req, res) => {
 
         await dbHelper.setDoc('sessions', sessionToken, sessionPayload);
 
+        // Clean up the used OTP only after user and session are saved.
+        // A cleanup failure must not block login; the OTP still expires on its own.
+        try {
+            await dbHelper.deleteDoc('otps', email);
+        } catch (cleanupErr) {
+            console.error(`[Auth] Failed to delete used OTP for ${email}:`, cleanupErr);
+        }
+
         // If a custom configuration is supplied in the request body, automatically save it and dispatch proposal quote email
         if (req.body.config) {
+            const configId = `cfg_${crypto.randomBytes(8).toString('hex')}`;
+            const configData = {
+                configId,
+                customerEmail: email,
+                customerName: firstName,
+                specs: req.body.config.specs,
+                pricing: req.body.config.pricing,
+                systemMetrics: req.body.config.systemMetrics,
+                status: 'SUBMITTED',
+                createdAt: new Date().toISOString()
+            };
+
+            await dbHelper.setDoc('user_configs', configId, configData);
+            console.log(`[Auth] Saved config ${configId} for ${email}`);
+
             try {
-                const configId = `cfg_${crypto.randomBytes(8).toString('hex')}`;
-                const configData = {
-                    configId,
-                    customerEmail: email,
-                    customerName: firstName,
-                    specs: req.body.config.specs,
-                    pricing: req.body.config.pricing,
-                    systemMetrics: req.body.config.systemMetrics,
-                    status: 'SUBMITTED',
-                    createdAt: new Date().toISOString()
-                };
-
-                await dbHelper.setDoc('user_configs', configId, configData);
-
-                // Instantly dispatch proposal quote email via Brevo SMTP
                 await sendQuoteEmail(email, req.body.config);
-                console.log(`[Auth] Saved config ${configId} and successfully emailed proposal quote to ${email}`);
             } catch (quoteErr) {
-                console.error('[Auth] Failed to automatically save or email quote on OTP verify:', quoteErr);
+                console.error('[Auth] Failed to email saved configuration quote:', quoteErr);
             }
         }
 
@@ -800,11 +721,16 @@ app.post('/api/auth/verify-otp', async (req, res) => {
  */
 app.post('/api/auth/logout', async (req, res) => {
     const sessionToken = getCookie(req, 'swipht_session');
-    if (sessionToken) {
-        await dbHelper.deleteDoc('sessions', sessionToken);
+    try {
+        if (sessionToken) {
+            await dbHelper.deleteDoc('sessions', sessionToken);
+        }
+        res.clearCookie('swipht_session');
+        return res.json({ success: true, message: 'Logged out successfully.' });
+    } catch (error) {
+        console.error('[Auth] Logout failed:', error);
+        return res.status(500).json({ error: 'Failed to log out.' });
     }
-    res.clearCookie('swipht_session');
-    return res.json({ success: true, message: 'Logged out successfully.' });
 });
 
 /**
@@ -869,6 +795,109 @@ app.get('/api/auth/me', async (req, res) => {
 });
 
 /**
+ * @route GET /admin/calendar/authorize
+ * @description Initiates Google Calendar OAuth2 authorization flow.
+ * @access Public / Admin
+ */
+app.get('/admin/calendar/authorize', (req, res) => {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+        return res.status(500).send('Google Client ID and Secret are not configured in environment.');
+    }
+
+    const host = req.get('host') || `localhost:${port}`;
+    const protocol = req.protocol || 'http';
+    const redirectUri = `${protocol}://${host}/oauth2callback`;
+    const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+    const scopes = [
+        'https://www.googleapis.com/auth/calendar',
+        'https://www.googleapis.com/auth/calendar.events'
+    ];
+
+    const authUrl = oauth2Client.generateAuthUrl({
+        access_type: 'offline',
+        prompt: 'consent',
+        scope: scopes
+    });
+
+    return res.redirect(authUrl);
+});
+
+/**
+ * @route GET /oauth2callback
+ * @description Handles OAuth2 redirect callback from Google and persists the new refresh token.
+ * @access Public (Google OAuth2 redirect)
+ */
+app.get('/oauth2callback', async (req, res) => {
+    const code = req.query.code;
+    const error = req.query.error;
+
+    if (error) {
+        const safeError = String(error).replace(/[&<>"']/g, '');
+        return res.status(400).send(`<h3>Google Authorization Failed</h3><p>${safeError}</p>`);
+    }
+
+    if (!code) {
+        return res.status(400).send('<h3>Missing authorization code from Google.</h3>');
+    }
+
+    try {
+        const clientId = process.env.GOOGLE_CLIENT_ID;
+        const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+        const host = req.get('host') || `localhost:${port}`;
+        const protocol = req.protocol || 'http';
+        const redirectUri = `${protocol}://${host}/oauth2callback`;
+        const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+
+        const { tokens } = await oauth2Client.getToken(code);
+        if (tokens.refresh_token) {
+            process.env.GOOGLE_CALENDAR_REFRESH_TOKEN = tokens.refresh_token;
+
+            // Automatically update .env file
+            const envPath = path.resolve(__dirname, '.env');
+            if (fs.existsSync(envPath)) {
+                let envContent = fs.readFileSync(envPath, 'utf8');
+                if (envContent.includes('GOOGLE_CALENDAR_REFRESH_TOKEN=')) {
+                    envContent = envContent.replace(/GOOGLE_CALENDAR_REFRESH_TOKEN=.*/, `GOOGLE_CALENDAR_REFRESH_TOKEN=${tokens.refresh_token}`);
+                } else {
+                    envContent += `\nGOOGLE_CALENDAR_REFRESH_TOKEN=${tokens.refresh_token}\n`;
+                }
+                fs.writeFileSync(envPath, envContent, 'utf8');
+                console.log('[CalendarAuth] Successfully updated GOOGLE_CALENDAR_REFRESH_TOKEN in .env file!');
+            }
+        }
+
+        return res.send(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>SwiphtGreen Calendar Authorized</title>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            </head>
+            <body style="font-family: Arial, sans-serif; text-align: center; padding: 60px 20px; background: #fafbfb; color: #131313;">
+                <div style="max-width: 500px; margin: 0 auto; background: #ffffff; border: 1.5px solid #049f82; border-radius: 12px; padding: 40px 30px; box-shadow: 0 4px 12px rgba(4,159,130,0.1);">
+                    <div style="font-size: 3rem; color: #049f82; margin-bottom: 1rem;">&#10004;</div>
+                    <h2 style="color: #049f82; margin-top: 0;">Authorization Successful!</h2>
+                    <p style="color: #474848; font-size: 1rem; line-height: 1.6;">
+                        Google Calendar and Google Meet have been successfully linked to SwiphtGreen.
+                    </p>
+                    <p style="font-size: 0.85rem; color: #049f82; font-weight: 600; margin-top: 1.5rem;">
+                        The fresh refresh token has been saved. You can close this tab and return to the application.
+                    </p>
+                    <a href="/configure.html" style="display: inline-block; margin-top: 1rem; padding: 0.6rem 1.2rem; background: #049f82; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold;">Return to App</a>
+                </div>
+            </body>
+            </html>
+        `);
+    } catch (err) {
+        console.error('[CalendarAuth] Failed to exchange code for tokens:', err);
+        const safeMsg = String(err.message).replace(/[&<>"']/g, '');
+        return res.status(500).send(`<h3>Failed to complete authorization</h3><p>${safeMsg}</p>`);
+    }
+});
+
+/**
  * @route GET /api/booking/available-slots
  * @description Retrieves open booking slots for a given date.
  * @access Public
@@ -927,19 +956,16 @@ app.post('/api/gift-power/submit', async (req, res) => {
     // 5. Basic Rate-Limiting: Max 3 submissions per 10 minutes per email
     const now = Date.now();
     try {
-        let gpRequests = [];
-        const limitSnap = await dbHelper.getDoc('rate_limits', `gift_power_submit_${emailTrimmed}`);
-        if (limitSnap.exists) {
-            gpRequests = limitSnap.data().requests || [];
-        }
-
-        gpRequests = gpRequests.filter(time => now - time < 10 * 60 * 1000);
-        if (gpRequests.length >= 3) {
+        const requestLimit = await dbHelper.consumeSlidingWindow(
+            'rate_limits',
+            `gift_power_submit_${emailTrimmed}`,
+            now,
+            10 * 60 * 1000,
+            3
+        );
+        if (!requestLimit.allowed) {
             return res.status(429).json({ error: 'Too many project submissions from this email. Please wait up to 10 minutes before trying again.' });
         }
-
-        gpRequests.push(now);
-        await dbHelper.setDoc('rate_limits', `gift_power_submit_${emailTrimmed}`, { requests: gpRequests });
 
         // 6. Persist to Firestore / mock fallback inside 'gift_power_submissions' collection
         const id = 'gp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
@@ -990,14 +1016,10 @@ app.post('/api/gift-power/submit', async (req, res) => {
         }
 
         // 9. Update the Firestore record with email delivery status flags
-        try {
-            await dbHelper.updateDoc('gift_power_submissions', id, {
-                clientNotified,
-                adminNotified
-            });
-        } catch (updateErr) {
-            console.error(`[GiftPower] Failed to update email notification flags on submission ${id}:`, updateErr.message);
-        }
+        await dbHelper.updateDoc('gift_power_submissions', id, {
+            clientNotified,
+            adminNotified
+        });
 
         if (!clientNotified) {
             await logAdminEvent({
@@ -1041,19 +1063,16 @@ app.post('/api/gift-power/book', async (req, res) => {
     // Rate limit booking requests: Max 3 requests per 10 minutes per email
     const now = Date.now();
     try {
-        let gpbRequests = [];
-        const limitSnap = await dbHelper.getDoc('rate_limits', `gift_power_book_${emailTrimmed}`);
-        if (limitSnap.exists) {
-            gpbRequests = limitSnap.data().requests || [];
-        }
-
-        gpbRequests = gpbRequests.filter(time => now - time < 10 * 60 * 1000);
-        if (gpbRequests.length >= 3) {
+        const requestLimit = await dbHelper.consumeSlidingWindow(
+            'rate_limits',
+            `gift_power_book_${emailTrimmed}`,
+            now,
+            10 * 60 * 1000,
+            3
+        );
+        if (!requestLimit.allowed) {
             return res.status(429).json({ error: 'Too many booking requests from this email. Please wait up to 10 minutes before trying again.' });
         }
-
-        gpbRequests.push(now);
-        await dbHelper.setDoc('rate_limits', `gift_power_book_${emailTrimmed}`, { requests: gpbRequests });
 
         const id = 'gpb_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
         const requestedDate = requestedTimeSlot.split('T')[0];
@@ -1123,35 +1142,83 @@ app.post('/api/booking/request', requireAuth, async (req, res) => {
             await dbHelper.updateDoc('users', email, { phone: userPhone, updatedAt: new Date().toISOString() });
         }
 
+        // Automatically create Google Calendar Event with Google Meet conference
+        let calendarResult;
+        try {
+            calendarResult = await createSurveyEvent(email, requestedTimeSlot);
+        } catch (calErr) {
+            console.error('[Booking] Calendar event creation failed:', calErr);
+            return res.status(500).json({ error: calErr.message || 'Failed to schedule calendar event.' });
+        }
+
+        const hangoutLink = calendarResult.hangoutLink || null;
+        const calendarLink = calendarResult.htmlLink || null;
+        const eventId = calendarResult.id || null;
+
+        const appointmentData = {
+            requestedDate,
+            requestedTimeSlot,
+            dateTimeWAT: requestedTimeSlot,
+            eventId,
+            calendarLink,
+            hangoutLink,
+            status: 'AWAITING_RSVP',
+            rsvpStatus: 'needsAction',
+            bookedAt: new Date().toISOString(),
+            lastReminderSentAt: null,
+            reminderCount: 0
+        };
+
         const updateData = {
-            surveyAppointment: {
-                requestedDate,
-                requestedTimeSlot,
-                dateTimeWAT: requestedTimeSlot // Store it as dateTimeWAT for backward compatibility in UI rendering
-            },
-            customerPhone: userPhone, // Sync phone into user_configs record as well!
-            status: 'SURVEY_REQUESTED',
+            surveyAppointment: appointmentData,
+            customerPhone: userPhone,
+            status: 'AWAITING_RSVP',
             updatedAt: new Date().toISOString()
         };
 
-        await dbHelper.updateDoc('user_configs', configId, updateData);
+        try {
+            await dbHelper.updateDoc('user_configs', configId, updateData);
+        } catch (dbErr) {
+            console.error('[Booking] Database update failed after creating calendar event. Triggering compensating delete for event:', eventId);
+            if (eventId) {
+                try {
+                    await deleteCalendarEvent(eventId);
+                } catch (delErr) {
+                    console.error('[ORPHANED_CALENDAR_EVENT] Critical: Failed to delete orphaned event on DB write failure:', delErr);
+                }
+            }
+            throw dbErr;
+        }
 
+        // Dispatch confirmation email with Google Meet link and .ics attachment
+        try {
+            await sendBookingConfirmationEmail(email, requestedTimeSlot, {
+                hangoutLink,
+                calendarLink
+            });
+        } catch (emailErr) {
+            console.error('[Booking] Confirmation email dispatch failed:', emailErr);
+        }
+
+        // Log administrative event for hourly digest
         await logAdminEvent({
-            type: "survey_requested",
+            type: "survey_booked",
             refId: configId,
-            summary: `Survey slot requested by ${email} for slot ${requestedTimeSlot} on config #${configId}`,
+            summary: `Survey automatically scheduled by ${email} (Phone: ${userPhone}) for ${requestedTimeSlot}. Meet: ${hangoutLink || 'Google Meet'}. Awaiting customer RSVP.`,
             severity: "info"
         });
 
-        console.log(`[Booking] Survey requested by ${email} with phone ${userPhone} for slot ${requestedTimeSlot} on config ${configId}`);
+        console.log(`[Booking] Survey automatically scheduled by ${email} for slot ${requestedTimeSlot} on config ${configId} (Event: ${eventId}, Meet: ${hangoutLink})`);
         return res.json({
             success: true,
             configId,
-            message: 'Survey request submitted successfully. Awaiting admin approval.'
+            status: 'AWAITING_RSVP',
+            hangoutLink,
+            message: 'Virtual survey scheduled successfully. Your calendar invite and Google Meet link have been emailed.'
         });
     } catch (err) {
-        console.error('[Booking] Survey request failed:', err);
-        return res.status(500).json({ error: err.message || 'Survey request failed.' });
+        console.error('[Booking] Survey booking failed:', err);
+        return res.status(500).json({ error: err.message || 'Survey booking failed.' });
     }
 });
 
@@ -1171,19 +1238,10 @@ app.post('/api/configs/save', requireAuth, async (req, res) => {
 
         const id = configId || `cfg_${crypto.randomBytes(8).toString('hex')}`;
         
-        let existingRecord = null;
-        if (!isDevMock) {
-            try {
-                const snap = await db.collection('user_configs').doc(id).get();
-                if (snap.exists) {
-                    existingRecord = snap.data();
-                }
-            } catch (err) {
-                console.warn('[Firestore Fallback] Error fetching config details: ' + err.message);
-            }
-        } else {
-            existingRecord = mockStore.user_configs[id];
-        }
+        const existingRecordSnap = await dbHelper.getDoc('user_configs', id);
+        const existingRecord = existingRecordSnap.exists ? existingRecordSnap.data() : null;
+        const userSnap = await dbHelper.getDoc('users', email);
+        const customerName = userSnap.exists ? userSnap.data().firstName || '' : '';
 
         const configData = {
             configId: id,
@@ -1205,32 +1263,13 @@ app.post('/api/configs/save', requireAuth, async (req, res) => {
             updatedAt: new Date().toISOString()
         };
 
-        if (!isDevMock) {
-            try {
-                await db.collection('user_configs').doc(id).set(configData, { merge: true });
-            } catch (err) {
-                console.warn('[Firestore Fallback] Save config setDoc failed: ' + err.message + '. Saving to mock memory.');
-                mockStore.user_configs[id] = configData;
-            }
-        } else {
-            mockStore.user_configs[id] = configData;
-        }
-
-        // Retrieve client's firstName to use in greeting
-        let customerName = '';
-        try {
-            const userSnap = await dbHelper.getDoc('users', email);
-            if (userSnap.exists) {
-                customerName = userSnap.data().firstName || '';
-            }
-        } catch (err) {
-            console.warn('[Firestore Fallback] Error fetching user firstName: ' + err.message);
-        }
+        await dbHelper.setDoc('user_configs', id, configData, { merge: true });
+        console.log(`[ConfigSave] Config ${id} successfully saved for ${email}`);
 
         // Email proposal quote dynamically
         try {
             await sendQuoteEmail(email, configData, null, null, customerName);
-            console.log(`[ConfigSave] Config ${id} successfully saved and emailed to ${email}`);
+            console.log(`[ConfigSave] Quote email sent for config ${id} to ${email}`);
         } catch (emailErr) {
             console.error('[ConfigSave] Error sending quote email:', emailErr);
         }
@@ -1249,22 +1288,57 @@ app.post('/api/configs/save', requireAuth, async (req, res) => {
  */
 app.get('/api/configs/history', requireAuth, async (req, res) => {
     try {
-        let history = [];
-        if (!isDevMock) {
-            try {
-                const configsSnap = await db.collection('user_configs')
-                    .where('customerEmail', '==', req.user.email)
-                    .get();
+        const historyDocs = await dbHelper.getCollection('user_configs', [
+            { field: 'customerEmail', operator: '==', value: req.user.email }
+        ]);
+        const history = historyDocs.map(({ data }) => data);
 
-                configsSnap.forEach(doc => {
-                    history.push(doc.data());
-                });
-            } catch (err) {
-                console.warn('[Firestore Fallback] Configs get history failed: ' + err.message + '. Using memory store.');
-                history = Object.values(mockStore.user_configs).filter(c => c.customerEmail === req.user.email);
+        // Auto-sync any AWAITING_RSVP bookings with Google Calendar
+        for (const cfg of history) {
+            if (cfg.status === 'AWAITING_RSVP' && cfg.surveyAppointment && cfg.surveyAppointment.eventId) {
+                try {
+                    const event = await getCalendarEvent(cfg.surveyAppointment.eventId);
+                    if (event) {
+                        const customerEmail = (req.user.email || '').toLowerCase().trim();
+                        const attendee = (event.attendees || []).find(a => (a.email || '').toLowerCase().trim() === customerEmail);
+                        const rsvpStatus = attendee ? attendee.responseStatus : 'needsAction';
+                        const hangoutLink = event.hangoutLink || (event.conferenceData && event.conferenceData.entryPoints ? event.conferenceData.entryPoints.find(e => e.entryPointType === 'video')?.uri : null) || cfg.surveyAppointment.hangoutLink || null;
+
+                        if (rsvpStatus === 'accepted') {
+                            cfg.status = 'CONFIRMED';
+                            cfg.surveyAppointment.status = 'CONFIRMED';
+                            cfg.surveyAppointment.rsvpStatus = 'accepted';
+                            cfg.surveyAppointment.hangoutLink = hangoutLink;
+                            cfg.updatedAt = new Date().toISOString();
+
+                            await dbHelper.updateDoc('user_configs', cfg.configId, {
+                                status: 'CONFIRMED',
+                                'surveyAppointment.status': 'CONFIRMED',
+                                'surveyAppointment.rsvpStatus': 'accepted',
+                                'surveyAppointment.hangoutLink': hangoutLink,
+                                updatedAt: cfg.updatedAt
+                            });
+
+                            await logAdminEvent({
+                                type: "survey_rsvp_accepted",
+                                refId: cfg.configId,
+                                summary: `Customer ${customerEmail} confirmed RSVP ('accepted') for survey on ${cfg.surveyAppointment.dateTimeWAT || cfg.surveyAppointment.requestedDate}. Meet: ${hangoutLink || 'Google Meet'}.`,
+                                severity: "info"
+                            });
+                        } else if (rsvpStatus && rsvpStatus !== cfg.surveyAppointment.rsvpStatus) {
+                            cfg.surveyAppointment.rsvpStatus = rsvpStatus;
+                            cfg.surveyAppointment.hangoutLink = hangoutLink;
+                            await dbHelper.updateDoc('user_configs', cfg.configId, {
+                                'surveyAppointment.rsvpStatus': rsvpStatus,
+                                'surveyAppointment.hangoutLink': hangoutLink,
+                                updatedAt: new Date().toISOString()
+                            });
+                        }
+                    }
+                } catch (calErr) {
+                    console.error('[ConfigHistory] Non-fatal calendar sync check error:', calErr.message);
+                }
             }
-        } else {
-            history = Object.values(mockStore.user_configs).filter(c => c.customerEmail === req.user.email);
         }
 
         // Sort history by creation date descending
@@ -1304,10 +1378,21 @@ app.get('/api/configs/calendar-status', requireAuth, async (req, res) => {
         }
 
         let confirmed = false;
+        let rsvpStatus = appointment.rsvpStatus || 'needsAction';
+        let hangoutLink = appointment.hangoutLink || null;
+
         try {
             const event = await getCalendarEvent(appointment.eventId);
             if (event && event.id) {
-                confirmed = true;
+                hangoutLink = event.hangoutLink || (event.conferenceData && event.conferenceData.entryPoints ? event.conferenceData.entryPoints.find(e => e.entryPointType === 'video')?.uri : null) || hangoutLink;
+                const customerEmail = (cfg.customerEmail || '').toLowerCase().trim();
+                const attendee = (event.attendees || []).find(a => (a.email || '').toLowerCase().trim() === customerEmail);
+                if (attendee && attendee.responseStatus) {
+                    rsvpStatus = attendee.responseStatus;
+                }
+                if (rsvpStatus === 'accepted') {
+                    confirmed = true;
+                }
             }
         } catch (error) {
             if (error.response && error.response.status === 404) {
@@ -1318,13 +1403,25 @@ app.get('/api/configs/calendar-status', requireAuth, async (req, res) => {
             }
         }
 
-        if (confirmed) {
-            const updatePayload = { surveyAppointment: { ...appointment, status: 'CONFIRMED' } };
-            await dbHelper.updateDoc('user_configs', configId, updatePayload);
-            return res.json({ success: true, status: 'CONFIRMED' });
-        }
+        const newStatus = confirmed ? 'CONFIRMED' : (cfg.status === 'CONFIRMED' ? 'CONFIRMED' : (cfg.status || 'AWAITING_RSVP'));
+        const updatePayload = {
+            status: newStatus,
+            surveyAppointment: {
+                ...appointment,
+                hangoutLink,
+                rsvpStatus,
+                status: newStatus
+            },
+            updatedAt: new Date().toISOString()
+        };
 
-        return res.json({ success: true, status: appointment.status || 'PENDING' });
+        await dbHelper.updateDoc('user_configs', configId, updatePayload);
+        return res.json({
+            success: true,
+            status: newStatus,
+            rsvpStatus,
+            hangoutLink
+        });
     } catch (err) {
         console.error('[CalendarStatus] Error verifying appointment status:', err);
         return res.status(500).json({ error: 'Failed to verify appointment status.' });
@@ -1437,20 +1534,8 @@ app.get('/api/admin/configs', requireAuth, async (req, res) => {
     }
 
     try {
-        let configs = [];
-        if (!isDevMock) {
-            try {
-                const snap = await db.collection('user_configs').get();
-                snap.forEach(doc => {
-                    configs.push(doc.data());
-                });
-            } catch (err) {
-                console.warn('[Firestore Fallback] Admin load configs failed: ' + err.message + '. Using memory store.');
-                configs = Object.values(mockStore.user_configs);
-            }
-        } else {
-            configs = Object.values(mockStore.user_configs);
-        }
+        const configDocs = await dbHelper.getCollection('user_configs');
+        const configs = configDocs.map(({ data }) => data);
 
         configs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
         return res.json({ configs });
@@ -1476,7 +1561,23 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
         return res.status(403).json({ error: 'Access denied. Staff role required.' });
     }
 
-    const { configId, specs, pricing, systemMetrics, status, customerName, emailMessage } = req.body;
+    const {
+        configId,
+        specs,
+        pricing,
+        systemMetrics,
+        status,
+        customerName,
+        emailMessage,
+        isDeal,
+        dealId,
+        dealName,
+        dealPriceNgn,
+        dealPriceUsd,
+        termsNotice,
+        originalPriceNgn,
+        customItems
+    } = req.body;
     if (!configId) {
         return res.status(400).json({ error: 'Configuration ID is required.' });
     }
@@ -1491,7 +1592,6 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
         }
 
         const targetStatus = role === 'ADMIN' ? (status || currentRecord.status) : 'PENDING_APPROVAL';
-
         const updateData = {
             specs: specs || currentRecord.specs,
             pricing: pricing || currentRecord.pricing,
@@ -1500,6 +1600,80 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
             customerName: customerName || currentRecord.customerName || '',
             updatedAt: new Date().toISOString()
         };
+
+        const wasDeal = Boolean(currentRecord.isDeal || currentRecord.pricing?.isDeal);
+        let parsedCustomItems;
+        if (customItems !== undefined) {
+            if (!Array.isArray(customItems)) {
+                return res.status(400).json({ error: 'Additional line items must be an array.' });
+            }
+            parsedCustomItems = [];
+            for (const item of customItems) {
+                const name = String(item?.name || '').trim();
+                const cost = Number(item?.cost);
+                if (!name || !Number.isFinite(cost) || cost <= 0) {
+                    return res.status(400).json({ error: 'Each additional line item needs a name and a positive amount.' });
+                }
+                parsedCustomItems.push({ name, cost });
+            }
+        }
+
+        const effectiveCustomItems = parsedCustomItems || (Array.isArray(currentRecord.customItems) ? currentRecord.customItems : []);
+        const customItemsTotal = effectiveCustomItems.reduce((sum, item) => sum + Number(item.cost), 0);
+        if (!Number.isFinite(customItemsTotal)) {
+            return res.status(400).json({ error: 'Additional line item total must be a valid number.' });
+        }
+
+        if (isDeal === true) {
+            const fallbackDealBase = currentRecord.dealPriceNgn ??
+                (Number(currentRecord.pricing?.totalCapExNgn) - customItemsTotal);
+            const dealBaseTotal = Number(dealPriceNgn ?? fallbackDealBase);
+            const normalTotal = Number(pricing?.hardwareTotalNgn ?? currentRecord.pricing?.hardwareTotalNgn) +
+                Number(pricing?.serviceChargeNgn ?? currentRecord.pricing?.serviceChargeNgn);
+            if (!Number.isFinite(dealBaseTotal) || dealBaseTotal <= 0 || !Number.isFinite(normalTotal) || normalTotal <= 0) {
+                return res.status(400).json({ error: 'Deal and standard invoice totals must be valid positive numbers.' });
+            }
+            const resolvedDealName = dealName || currentRecord.dealName || currentRecord.pricing?.dealName || null;
+            updateData.isDeal = true;
+            updateData.dealId = dealId ?? currentRecord.dealId ?? null;
+            updateData.dealName = resolvedDealName;
+            updateData.dealPriceNgn = dealBaseTotal;
+            updateData.dealPriceUsd = dealPriceUsd ?? currentRecord.dealPriceUsd ?? null;
+            updateData.termsNotice = termsNotice ?? currentRecord.termsNotice ?? null;
+            updateData.originalPriceNgn = normalTotal;
+            updateData.customItems = effectiveCustomItems;
+            updateData.pricing = {
+                ...(currentRecord.pricing || {}),
+                ...(pricing || {}),
+                totalCapExNgn: dealBaseTotal + customItemsTotal,
+                originalCapExNgn: normalTotal,
+                isDeal: true,
+                dealName: resolvedDealName
+            };
+        } else if (isDeal === false && wasDeal) {
+            updateData.isDeal = false;
+            updateData.dealId = null;
+            updateData.dealName = null;
+            updateData.dealPriceNgn = null;
+            updateData.dealPriceUsd = null;
+            updateData.termsNotice = null;
+            updateData.originalPriceNgn = null;
+            updateData.customItems = effectiveCustomItems;
+            updateData.pricing = { ...(pricing || currentRecord.pricing || {}) };
+            delete updateData.pricing.isDeal;
+            delete updateData.pricing.dealName;
+            delete updateData.pricing.originalCapExNgn;
+        } else if (wasDeal && isDeal === undefined) {
+            updateData.pricing = {
+                ...(currentRecord.pricing || {}),
+                ...(pricing || {})
+            };
+            updateData.customItems = effectiveCustomItems;
+        } else if (parsedCustomItems) {
+            updateData.customItems = parsedCustomItems;
+        }
+
+        const invoiceDetails = { ...currentRecord, ...updateData, configId };
 
         if (role !== 'ADMIN') {
             updateData.editedBy = req.user.email;
@@ -1521,12 +1695,7 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
             try {
                 await sendQuoteEmail(
                     currentRecord.customerEmail,
-                    {
-                        specs: specs || currentRecord.specs,
-                        pricing: pricing || currentRecord.pricing,
-                        systemMetrics: systemMetrics || currentRecord.systemMetrics,
-                        configId
-                    },
+                    invoiceDetails,
                     null,
                     null,
                     customerName || currentRecord.customerName,
@@ -1544,16 +1713,11 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
                     severity: "attention"
                 });
             }
-        } else if (targetStatus === 'INVOICED' && currentRecord.status !== 'INVOICED') {
+        } else if (targetStatus === 'INVOICED') {
             try {
                 await sendQuoteEmail(
                     currentRecord.customerEmail,
-                    {
-                        specs: specs || currentRecord.specs,
-                        pricing: pricing || currentRecord.pricing,
-                        systemMetrics: systemMetrics || currentRecord.systemMetrics,
-                        configId
-                    },
+                    invoiceDetails,
                     null,
                     emailMessage,
                     customerName || currentRecord.customerName,
@@ -2178,20 +2342,8 @@ app.get('/api/admin/gift-power-submissions', requireAuth, async (req, res) => {
     }
 
     try {
-        let submissions = [];
-        if (!isDevMock) {
-            try {
-                const snap = await db.collection('gift_power_submissions').get();
-                snap.forEach(doc => {
-                    submissions.push(doc.data());
-                });
-            } catch (err) {
-                console.warn('[Firestore Fallback] Admin load Gift Power leads failed: ' + err.message + '. Using memory store.');
-                submissions = mockStore.gift_power_submissions ? Object.values(mockStore.gift_power_submissions) : [];
-            }
-        } else {
-            submissions = mockStore.gift_power_submissions ? Object.values(mockStore.gift_power_submissions) : [];
-        }
+        const submissionDocs = await dbHelper.getCollection('gift_power_submissions');
+        const submissions = submissionDocs.map(({ data }) => data);
 
         // Sort by submittedAt descending (newest first)
         submissions.sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt));
@@ -2735,6 +2887,124 @@ app.post('/api/admin/investor/payout', requireAuth, async (req, res) => {
 });
 
 /**
+ * @route POST /api/cron/rsvp-sync
+ * @description Syncs Google Calendar attendee RSVPs for all active bookings awaiting RSVP.
+ *              Marks accepted appointments as CONFIRMED.
+ *              Sends daily persistent reminder emails (up to 3) to attendees who have not yet accepted.
+ * @access Private (Protected via X-Cron-Secret shared header key)
+ */
+app.post('/api/cron/rsvp-sync', async (req, res) => {
+    const cronSecret = req.headers['x-cron-secret'];
+    const expectedSecret = process.env.CRON_SECRET;
+
+    if (!cronSecret || cronSecret !== expectedSecret) {
+        return res.status(401).json({ error: 'Unauthorized. Shared cron secret is missing or invalid.' });
+    }
+
+    try {
+        const awaitingDocs = await dbHelper.getCollection('user_configs', [
+            { field: 'status', operator: '==', value: 'AWAITING_RSVP' }
+        ]);
+
+        let checkedCount = 0;
+        let confirmedCount = 0;
+        let remindersSent = 0;
+        const now = new Date();
+
+        for (const doc of awaitingDocs) {
+            const configId = doc.id;
+            const cfg = doc.data;
+            const appt = cfg.surveyAppointment;
+
+            if (!appt || !appt.eventId) continue;
+            checkedCount++;
+
+            try {
+                const event = await getCalendarEvent(appt.eventId);
+                if (!event) continue;
+
+                const customerEmail = (cfg.customerEmail || '').toLowerCase().trim();
+                const attendee = (event.attendees || []).find(a => (a.email || '').toLowerCase().trim() === customerEmail);
+                const rsvpStatus = attendee ? attendee.responseStatus : 'needsAction';
+                const hangoutLink = event.hangoutLink || (event.conferenceData && event.conferenceData.entryPoints ? event.conferenceData.entryPoints.find(e => e.entryPointType === 'video')?.uri : null) || appt.hangoutLink || null;
+
+                if (rsvpStatus === 'accepted') {
+                    // Confirmed RSVP!
+                    await dbHelper.updateDoc('user_configs', configId, {
+                        status: 'CONFIRMED',
+                        'surveyAppointment.status': 'CONFIRMED',
+                        'surveyAppointment.rsvpStatus': 'accepted',
+                        'surveyAppointment.hangoutLink': hangoutLink,
+                        updatedAt: now.toISOString()
+                    });
+                    confirmedCount++;
+
+                    await logAdminEvent({
+                        type: "survey_rsvp_accepted",
+                        refId: configId,
+                        summary: `Customer ${customerEmail} confirmed RSVP ('accepted') for survey on ${appt.dateTimeWAT || appt.requestedDate || 'scheduled slot'}. Meet: ${hangoutLink || 'Google Meet'}.`,
+                        severity: "info"
+                    });
+                    console.log(`[RsvpSync] Confirmed RSVP accepted for config ${configId} (${customerEmail})`);
+                } else {
+                    // Check if meeting date has already passed
+                    const apptDate = new Date(appt.dateTimeWAT || appt.requestedTimeSlot || appt.requestedDate);
+                    if (apptDate < now) {
+                        // Past appointment, skip reminders
+                        continue;
+                    }
+
+                    // Check reminder eligibility (Max 3 reminders, 24 hours apart)
+                    const reminderCount = appt.reminderCount || 0;
+                    if (reminderCount < 3) {
+                        const lastSent = appt.lastReminderSentAt ? new Date(appt.lastReminderSentAt) : new Date(appt.bookedAt || cfg.createdAt || 0);
+                        const msSinceLast = now.getTime() - lastSent.getTime();
+                        const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+                        if (msSinceLast >= ONE_DAY_MS) {
+                            try {
+                                await sendRSVPReminderEmail(customerEmail, {
+                                    startIsoString: appt.requestedTimeSlot || appt.dateTimeWAT,
+                                    hangoutLink,
+                                    calendarLink: appt.calendarLink,
+                                    reminderNumber: reminderCount + 1
+                                });
+                                remindersSent++;
+
+                                await dbHelper.updateDoc('user_configs', configId, {
+                                    'surveyAppointment.lastReminderSentAt': now.toISOString(),
+                                    'surveyAppointment.reminderCount': reminderCount + 1,
+                                    'surveyAppointment.rsvpStatus': rsvpStatus,
+                                    'surveyAppointment.hangoutLink': hangoutLink,
+                                    updatedAt: now.toISOString()
+                                });
+
+                                console.log(`[RsvpSync] Dispatched RSVP reminder #${reminderCount + 1} to ${customerEmail} for config ${configId}`);
+                            } catch (emailErr) {
+                                console.error(`[RsvpSync] Failed to send reminder email to ${customerEmail}:`, emailErr);
+                            }
+                        }
+                    }
+                }
+            } catch (eventErr) {
+                console.error(`[RsvpSync] Error checking event ${appt.eventId} for config ${configId}:`, eventErr);
+            }
+        }
+
+        return res.json({
+            success: true,
+            message: 'RSVP sync completed.',
+            checkedCount,
+            confirmedCount,
+            remindersSent
+        });
+    } catch (err) {
+        console.error('[RsvpSync] Error executing RSVP sync cron:', err);
+        return res.status(500).json({ error: 'Internal server error while executing RSVP sync.' });
+    }
+});
+
+/**
  * @route POST /api/cron/admin-hourly-digest
  * @description Generates and emails an hourly administrative digest of new activity and needs-attention events.
  * @access Private (Protected via X-Cron-Secret shared header key)
@@ -2748,28 +3018,10 @@ app.post('/api/cron/admin-hourly-digest', async (req, res) => {
     }
 
     try {
-        let events = [];
-
-        if (!isDevMock) {
-            try {
-                // Fetch events where emailed == false
-                const snap = await db.collection('admin_events')
-                    .where('emailed', '==', false)
-                    .get();
-                snap.forEach(doc => {
-                    events.push({ id: doc.id, ...doc.data() });
-                });
-            } catch (queryErr) {
-                console.error('[Cron] Firestore query failed for admin_events:', queryErr.message);
-                return res.status(500).json({ error: 'Failed to query admin events database.' });
-            }
-        } else {
-            // Mock store fallback
-            if (!mockStore.admin_events) mockStore.admin_events = {};
-            events = Object.entries(mockStore.admin_events)
-                .map(([id, data]) => ({ id, ...data }))
-                .filter(e => e.emailed === false);
-        }
+        const eventDocs = await dbHelper.getCollection('admin_events', [
+            { field: 'emailed', operator: '==', value: false }
+        ]);
+        const events = eventDocs.map(({ id, data }) => ({ id, ...data }));
 
         // Sort events chronologically ascending (ordered by createdAt)
         events.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -2787,11 +3039,7 @@ app.post('/api/cron/admin-hourly-digest', async (req, res) => {
 
         // Batch update all included events to emailed: true
         for (const event of events) {
-            try {
-                await dbHelper.updateDoc('admin_events', event.id, { emailed: true });
-            } catch (updateErr) {
-                console.error(`[Cron] Failed to mark administrative event ${event.id} as emailed:`, updateErr.message);
-            }
+            await dbHelper.updateDoc('admin_events', event.id, { emailed: true });
         }
 
         return res.json({
@@ -2806,14 +3054,34 @@ app.post('/api/cron/admin-hourly-digest', async (req, res) => {
     }
 });
 
-// --- Server ---
-app.listen(port, () => {
-  console.log(`Server listening on port ${port}`);
-});
-
 // --- Error Handling ---
 app.use((err, req, res, next) => {
     console.error(err.stack);
     res.status(500).send('Something broke!');
+});
+
+// --- Server ---
+async function startServer() {
+    console.log(`[Startup] DB mode=${isDevMock ? 'mock' : 'firestore'} projectId=${projectId} K_SERVICE=${isCloudRun ? 'set' : 'not set'}`);
+    if (!isCloudRun && !isDevMock) {
+        console.warn(`*** WARNING: This local process is connected to real Firestore in project ${projectId}. Writes will affect production data if this is the configured project. ***`);
+    }
+    if (isCloudRun) {
+        try {
+            await dbHelper.checkConnection();
+        } catch (error) {
+            console.error('[Startup] Firestore connectivity check failed; refusing to serve traffic:', error);
+            process.exit(1);
+        }
+    }
+
+    app.listen(port, () => {
+        console.log(`Server listening on port ${port}`);
+    });
+}
+
+startServer().catch(error => {
+    console.error('[Startup] Server initialization failed:', error);
+    process.exit(1);
 });
 

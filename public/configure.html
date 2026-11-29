@@ -921,10 +921,11 @@
                     
                     <div id="booking-success-view" style="display: none; text-align: center; padding: 1rem 0;">
                         <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
-                        <h3 style="color: #131313; margin-bottom: 0.5rem;">Request Submitted!</h3>
-                        <p style="font-size: 0.9rem; color: var(--muted); line-height: 1.5;">
-                            Your request is pending approval. You'll receive an email with the calendar invite once our team confirms your slot.
+                        <h3 style="color: #131313; margin-bottom: 0.5rem;">Survey Scheduled!</h3>
+                        <p style="font-size: 0.9rem; color: var(--muted); line-height: 1.5;" id="booking-success-text">
+                            Your virtual survey has been automatically scheduled! We have emailed your calendar invitation with your Google Meet link. Please check your inbox and click <strong>'Yes'</strong> to accept the invite.
                         </p>
+                        <div id="booking-success-meet-link" style="margin: 1rem 0; display: none;"></div>
                         <button class="btn btn-primary" id="btn-close-survey-success" style="margin-top: 1.5rem; padding: 0.5rem 1.5rem; width: auto;">Done</button>
                     </div>
                 </div>
@@ -1132,8 +1133,30 @@
                                 <input type="number" id="edit-service-price" class="form-input" style="padding: 0.5rem 0.75rem;">
                             </div>
                             <div class="form-group" style="margin-bottom: 0.5rem;">
-                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Total Price (₦)</label>
+                                <label id="edit-total-price-label" style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Total Price (₦)</label>
                                 <input type="number" id="edit-total-price" class="form-input" style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div id="edit-deal-pricing-section" style="display: none; border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 8px; padding: 0.75rem;">
+                                <div id="edit-deal-breakdown" style="display: none; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                                    <div class="form-group" style="margin: 0;">
+                                        <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Normal Total (₦)</label>
+                                        <input type="number" id="edit-standard-total" class="form-input" readonly style="padding: 0.5rem 0.75rem; background: #f1f5f9;">
+                                    </div>
+                                    <div class="form-group" style="margin: 0;">
+                                        <label style="display: block; font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem;">Deal Discount (₦)</label>
+                                        <input type="number" id="edit-deal-discount" class="form-input" readonly style="padding: 0.5rem 0.75rem; background: #f1f5f9;">
+                                    </div>
+                                </div>
+                                <div style="margin-top: 0.75rem;">
+                                    <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.4rem;">Additional Line Items</label>
+                                    <div id="edit-custom-items-container"></div>
+                                    <button type="button" class="btn btn-outline" id="btn-add-invoice-item" style="width: auto; margin-top: 0.4rem; padding: 0.35rem 0.65rem; font-size: 0.8rem;">Add line item</button>
+                                    <p style="font-size: 0.75rem; color: var(--muted); margin: 0.4rem 0 0;">Additional items are added on top of the deal total.</p>
+                                </div>
+                                <div id="edit-deal-final-total-row" class="form-group" style="display: none; margin: 0.75rem 0 0;">
+                                    <label style="display: block; font-weight: 700; font-size: 0.85rem; color: var(--primary); margin-bottom: 0.25rem;">Final Invoice Total (₦)</label>
+                                    <input type="number" id="edit-final-invoice-total" class="form-input" readonly style="padding: 0.5rem 0.75rem; background: #f1f5f9; font-weight: 700;">
+                                </div>
                             </div>
                             <div class="form-group" style="margin-bottom: 0.5rem;">
                                 <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Email Message</label>

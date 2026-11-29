@@ -1,4 +1,6 @@
 node_modules
+incident-logs/
+mockStore.json
 .env
 .env*
 .git
@@ -14,6 +16,7 @@ config/
 *.key.json
 gcloud-key.json
 tests
+tools/ui-test
 screenshots
 Design Ideas
 README.md

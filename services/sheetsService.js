@@ -31,47 +31,6 @@ const BACKUP_SHEET_DATA = {
         'GRID_HOURS_DEFAULT': '6',
         'GENERATOR_RATE_PETROL_PER_KWH': '421'
     },
-    deals: [
-        {
-            deal_id: 'starter-5kva',
-            deal_name: 'Starter Home Independence (5kVA)',
-            panel_count: 8,
-            panel_wattage: 530,
-            inverter_size: '5KVA',
-            battery_5kwh_count: 1,
-            battery_15kwh_count: 0,
-            deal_price_ngn: 4850000,
-            details: 'Includes 8x 530W Tier-1 Panels, 5kVA Hybrid Inverter, 5kWh Lithium Storage, installation rack accessories, and surge protection. Ideal for 2-3 bedroom homes.',
-            badge_text: 'Popular Choice',
-            active: true
-        },
-        {
-            deal_id: 'executive-10kva',
-            deal_name: 'Executive Comfort (10kVA)',
-            panel_count: 16,
-            panel_wattage: 530,
-            inverter_size: '10KVA',
-            battery_5kwh_count: 0,
-            battery_15kwh_count: 1,
-            deal_price_ngn: 9800000,
-            details: 'Includes 16x 530W Tier-1 Panels, 10kVA Dual Phase Inverter, 15kWh High-Capacity Storage, AC priority contactor, and full installation. Powers 1.5HP Inverter AC effortlessly.',
-            badge_text: 'Best Value',
-            active: true
-        },
-        {
-            deal_id: 'commercial-15kva',
-            deal_name: 'Commercial Max (15kVA)',
-            panel_count: 24,
-            panel_wattage: 550,
-            inverter_size: '15KVA',
-            battery_5kwh_count: 0,
-            battery_15kwh_count: 2,
-            deal_price_ngn: 16500000,
-            details: 'Includes 24x 550W Premium Panels, 15kVA Commercial Inverter, 30kWh Industrial Lithium Storage, heavy-duty distribution switchgear, and full engineering installation.',
-            badge_text: 'Maximum Power',
-            active: true
-        }
-    ],
     AC_Classes: {
         '1HP': { Peak_Watts: 900, Steady_State_Watts: 540 },
         '1.5HP': { Peak_Watts: 1030, Steady_State_Watts: 618 },
@@ -558,7 +517,7 @@ async function getApplianceLoads(forceRefresh = false) {
  * Supports flexible column naming conventions.
  */
 function formatDeals(rows) {
-    if (!rows || rows.length < 2) return BACKUP_SHEET_DATA.deals;
+    if (!rows || rows.length < 2) return [];
     const rawHeaders = rows[0].map(h => String(h || '').trim());
     const cleanHeaders = rawHeaders.map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
     
@@ -615,11 +574,11 @@ function formatDeals(rows) {
             });
         }
     }
-    return deals.length > 0 ? deals : BACKUP_SHEET_DATA.deals;
+    return deals;
 }
 
 /**
- * Retrieves promotional deals from the Deals sheet tab with caching and fallback.
+ * Retrieves promotional deals from the Deals sheet tab with caching.
  * @param {boolean} forceRefresh - If true, bypasses the cache.
  * @returns {Promise<Array<object>>} List of active deal bundles.
  */
@@ -643,12 +602,7 @@ async function getDeals(forceRefresh = false) {
         return formatted;
     } catch (error) {
         console.error('[SheetsService] Failed to retrieve Deals from Google Sheets:', error.message);
-        if (dealsCache.data) {
-            console.warn('[SheetsService] Returning stale cached Deals due to API failure.');
-            return dealsCache.data;
-        }
-        console.warn('[SheetsService] Returning comprehensive backup static Deals.');
-        return BACKUP_SHEET_DATA.deals;
+        throw error;
     }
 }
 

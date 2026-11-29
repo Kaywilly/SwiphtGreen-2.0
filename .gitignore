@@ -19,6 +19,8 @@ config/
 gcloud-key.json
 
 # PDF Receipt and Invoice Test Outputs
+# Test outputs and tools
+tools/ui-test/
 tests/test-receipt.pdf
 tests/test-invoice.pdf
 
@@ -27,6 +29,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 logs/
+incident-logs/
+mockStore.json
 *.log
 
 # System files
