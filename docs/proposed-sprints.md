@@ -27,9 +27,15 @@
   - **Audit Integrity Checksum:**
     - Render an audit verification string/checksum in the invoice footer linking the printed artifact directly to the Firestore configuration record.
 - **Hourly Administrative Notification & Alerting Automation:**
+  - **Hot Inbound Lead Capture (`lead_captured` Event):**
+    - **Phone Number Persistence on Auth:** Ensure `/api/auth/verify-otp` extracts `phone` from the pending `otps` record and writes it to the permanent `users` collection upon verification.
+    - **Config Save & Quote Event Logging:** In `POST /api/configs/save`, log a `lead_captured` event into `admin_events` whenever a customer saves a design:
+      - Include customer name/email, mandatory phone number, hardware specs (panel count, inverter size, battery kWh), and calculated CapEx (₦).
+      - Displays formatted in the hourly digest with direct click-to-call phone links for same-day sales outreach and rapid lead nurturing.
+    - **Zero Marginal Cost Batching:** Leverages the single consolidated hourly digest email without generating individual per-event transactional emails, keeping operational and Brevo costs flat regardless of traffic volume.
   - **Admin Hourly Digest Cron Pipeline:**
     - Wire and verify `POST /api/cron/admin-hourly-digest` triggered on schedule.
-    - Aggregates all unemailed administrative events from the `admin_events` collection (such as pending proposal approvals, survey booking alerts, and email delivery failures) into a single unified HTML digest email.
+    - Aggregates all unemailed administrative events from the `admin_events` collection (hot inbound leads, pending proposal approvals, survey booking alerts, and email delivery failures) into a single unified HTML digest email.
     - Sends to configured staff recipient `GIFT_POWER_NOTIFY_EMAIL` (defaulting to `swiphtgreen@gmail.com`).
     - Flags processed events as `emailed: true` to prevent duplicate notifications.
 - **Environment Variables on Cloud Run:**
