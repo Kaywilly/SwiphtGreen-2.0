@@ -16,6 +16,11 @@ You are the local codebase execution agent for SwiphtGreen.com. All code generat
 - Storage Layer: Google Cloud Storage (GCS) - Bucket: `swiphtgreen-products`
 - Communications: Brevo REST API (Transaction notifications) + Zoho Gateway (OTP Authentication)
 - Deployment Platform: Google Cloud Run (Containerized Serverless Deployment mapped to swiphtgreen.com domain with automated SSL)
+  - GCP Project ID: `swiphtgreen-prod`
+  - Deployment Region: `europe-west1`
+  - Service Name: `swiphtgreen-backend`
+  - Service Account: `swiphtgreen-backend@swiphtgreen-prod.iam.gserviceaccount.com`
+  - Deployment Command: `npm run deploy:prod` (already includes `--project swiphtgreen-prod --region europe-west1` flags)
 
 ## 3. Core Database Collection & Sheet Headers
 - **Inventory_Pricing Tab:** `item_id`, `component_name`, `unit_price_ngn`, `warranty_years`, `brand`, `image_url`
