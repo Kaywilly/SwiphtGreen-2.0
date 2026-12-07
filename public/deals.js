@@ -1,11 +1,26 @@
 /**
  * @file deals.js
- * @description Frontend script for rendering promotional solar bundle packages dynamically from /api/deals.
+ * @description Frontend script for rendering promotional solar bundle packages dynamically from /api/deals,
+ * with deep-linking (ad direct targeting) and native/clipboard social sharing support.
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
     const loadingEl = document.getElementById('loading-deals');
     const gridEl = document.getElementById('deals-grid');
+
+    // Toast helper for user feedback
+    let toastTimeout = null;
+    const showToast = (message) => {
+        const toastEl = document.getElementById('deals-toast');
+        const toastMsgEl = document.getElementById('deals-toast-msg');
+        if (!toastEl || !toastMsgEl) return;
+        toastMsgEl.textContent = message;
+        toastEl.classList.add('show');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            toastEl.classList.remove('show');
+        }, 3000);
+    };
 
     try {
         const response = await fetch('/api/deals');
@@ -25,7 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // Render deal cards
+        // Render deal cards with unique IDs for deep linking and action buttons
         gridEl.innerHTML = deals.map(deal => {
             const badgeHtml = deal.badge_text 
                 ? `<span class="deal-card-badge">${deal.badge_text}</span>` 
@@ -43,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 : '';
 
             return `
-                <div class="deal-card" data-deal-id="${deal.deal_id}">
+                <div class="deal-card" id="${deal.deal_id}" data-deal-id="${deal.deal_id}">
                     ${badgeHtml}
                     <div class="deal-card-header">
                         <h2 class="deal-title">${deal.deal_name}</h2>
@@ -96,9 +111,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </div>
                         ` : ''}
 
-                        <a href="configure.html?deal=${encodeURIComponent(deal.deal_id)}" class="btn-get-deal">
-                            <i class="fas fa-arrow-right"></i> Get This Deal
-                        </a>
+                        <div class="deal-card-actions">
+                            <a href="configure.html?deal=${encodeURIComponent(deal.deal_id)}" class="btn-get-deal">
+                                <i class="fas fa-arrow-right"></i> Get This Deal
+                            </a>
+                            <button type="button" class="btn-share-deal" data-deal-id="${deal.deal_id}" data-deal-name="${encodeURIComponent(deal.deal_name)}" aria-label="Share ${deal.deal_name} Deal">
+                                <i class="fas fa-share-nodes"></i> Share
+                            </button>
+                        </div>
 
                         <div class="deal-terms-footnote">
                             <i class="fas fa-info-circle"></i> Available subject to hardware availability and stock verification.
@@ -110,6 +130,89 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         loadingEl.style.display = 'none';
         gridEl.style.display = 'grid';
+
+        // --- Social Share Handler (Web Share API + Clipboard Fallback) ---
+        gridEl.addEventListener('click', async (e) => {
+            const shareBtn = e.target.closest('.btn-share-deal');
+            if (!shareBtn) return;
+
+            const dealId = shareBtn.getAttribute('data-deal-id');
+            const rawDealName = decodeURIComponent(shareBtn.getAttribute('data-deal-name') || 'Solar Deal');
+            const shareUrl = `${window.location.origin}/deals.html?deal=${encodeURIComponent(dealId)}`;
+
+            // Check for native mobile share sheet (WhatsApp, Telegram, etc.)
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: `${rawDealName} | SwiphtGreen Solar Deals`,
+                        text: `Check out the ${rawDealName} solar bundle on SwiphtGreen (Tier-1 Panels + Hybrid Inverter + Lithium Battery):`,
+                        url: shareUrl
+                    });
+                    return;
+                } catch (shareErr) {
+                    if (shareErr.name === 'AbortError') return; // User cancelled share sheet
+                }
+            }
+
+            // Clipboard copy fallback
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                } else {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = shareUrl;
+                    textArea.style.position = 'fixed';
+                    textArea.style.opacity = '0';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                }
+
+                showToast(`Deal link copied to clipboard!`);
+                const originalHtml = shareBtn.innerHTML;
+                shareBtn.innerHTML = `<i class="fas fa-check"></i> Copied!`;
+                setTimeout(() => {
+                    shareBtn.innerHTML = originalHtml;
+                }, 2000);
+            } catch (err) {
+                console.error('[Deals] Failed to copy deal link:', err);
+                prompt('Copy this deal link:', shareUrl);
+            }
+        });
+
+        // --- Deep-Linking Support for Ad Campaigns (?deal=... or #...) ---
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetDealParam = (urlParams.get('deal') || window.location.hash.replace('#', '')).trim().toLowerCase();
+
+        if (targetDealParam) {
+            const cards = Array.from(gridEl.querySelectorAll('.deal-card'));
+            const matchedCard = cards.find(card => {
+                const cardId = (card.getAttribute('data-deal-id') || '').toLowerCase();
+                const cardTitle = (card.querySelector('.deal-title')?.textContent || '').toLowerCase();
+                return cardId === targetDealParam ||
+                       cardTitle.includes(targetDealParam) ||
+                       targetDealParam.includes(cardId);
+            });
+
+            if (matchedCard) {
+                matchedCard.classList.add('deal-card-spotlight');
+
+                // Inject visual spotlight tag to guide user focus immediately
+                const headerEl = matchedCard.querySelector('.deal-card-header');
+                if (headerEl && !matchedCard.querySelector('.deal-spotlight-tag')) {
+                    const tag = document.createElement('div');
+                    tag.className = 'deal-spotlight-tag';
+                    tag.innerHTML = '<i class="fas fa-bolt"></i> Spotlighted Deal';
+                    headerEl.insertBefore(tag, headerEl.firstChild);
+                }
+
+                // Smoothly scroll and center the target card into view
+                setTimeout(() => {
+                    matchedCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 250);
+            }
+        }
 
     } catch (err) {
         console.error('[DealsPage] Error loading deals:', err);

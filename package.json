@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/testDbHelper.js && node tests/testDealsFallback.js && node tests/testPowerProfile.js && node tests/testSolarSizingEngine.js && node tests/testInvoicePricing.js && node tests/testSeoIntegrity.js",
+    "test": "node tests/testDbHelper.js && node tests/testDealsFallback.js && node tests/testPowerProfile.js && node tests/testSolarSizingEngine.js && node tests/testInvoicePricing.js && node tests/testSeoIntegrity.js && node tests/testDealSharingAndDeepLink.js",
     "deploy:prod": "gcloud --configuration=swiphtgreen run deploy swiphtgreen-backend --source . --region europe-west1 --service-account swiphtgreen-backend@swiphtgreen-prod.iam.gserviceaccount.com --env-vars-file .env.yaml --allow-unauthenticated"
   },
   "dependencies": {

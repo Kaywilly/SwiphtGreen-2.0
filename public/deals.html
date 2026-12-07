@@ -21,9 +21,13 @@
     <meta property="og:locale" content="en_NG" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Solar System Deals, Inverters & Lithium Batteries | SwiphtGreen Nigeria" />
-    <meta property="og:description" content="High-performance pre-engineered solar packages at promotional prices. Sized for homes and businesses with guaranteed warranties." />
-    <meta property="og:image" content="https://swiphtgreen.com/swiphtgreen-logo.png" />
-    <meta property="og:image:alt" content="SwiphtGreen Solar Deals" />
+    <meta property="og:description" content="Shop SwiphtGreen's discounted solar package bundles: Tier-1 Canadian Solar/Jinko panels, Growatt hybrid inverters, and lithium battery storage with warranty in Nigeria." />
+    <meta property="og:image" content="https://swiphtgreen.com/SolarDealsImage.jpg" />
+    <meta property="og:image:secure_url" content="https://swiphtgreen.com/SolarDealsImage.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1792" />
+    <meta property="og:image:height" content="1008" />
+    <meta property="og:image:alt" content="SwiphtGreen Solar Deals, Inverters & Lithium Battery Bundles" />
     <meta property="og:url" content="https://swiphtgreen.com/deals.html" />
 
     <!-- Twitter Card SEO Tags -->
@@ -31,9 +35,9 @@
     <meta name="twitter:site" content="@swiphtgreen" />
     <meta name="twitter:creator" content="@swiphtgreen" />
     <meta name="twitter:title" content="Solar System Deals, Inverters & Lithium Batteries | SwiphtGreen Nigeria" />
-    <meta name="twitter:description" content="High-performance pre-engineered solar packages at promotional prices. Sized for homes and businesses with guaranteed warranties." />
-    <meta name="twitter:image" content="https://swiphtgreen.com/swiphtgreen-logo.png" />
-    <meta name="twitter:image:alt" content="SwiphtGreen Solar Deals" />
+    <meta name="twitter:description" content="Shop SwiphtGreen's discounted solar package bundles: Tier-1 Canadian Solar/Jinko panels, Growatt hybrid inverters, and lithium battery storage with warranty in Nigeria." />
+    <meta name="twitter:image" content="https://swiphtgreen.com/SolarDealsImage.jpg" />
+    <meta name="twitter:image:alt" content="SwiphtGreen Solar Deals, Inverters & Lithium Battery Bundles" />
 
     <!-- Schema.org OfferCatalog Structured Data -->
     <script type="application/ld+json">
@@ -349,17 +353,24 @@
             margin-bottom: 1.25rem;
         }
 
+        .deal-card-actions {
+            display: flex;
+            gap: 0.65rem;
+            align-items: center;
+            width: 100%;
+        }
+
         .btn-get-deal {
+            flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            width: 100%;
-            padding: 0.95rem 1.5rem;
+            padding: 0.95rem 1.25rem;
             background-color: var(--primary-accent);
             color: #ffffff;
             font-weight: 700;
-            font-size: 1rem;
+            font-size: 0.95rem;
             border-radius: 10px;
             text-decoration: none;
             transition: all 0.25s ease;
@@ -373,6 +384,99 @@
             background-color: var(--primary-accent-hover);
             transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(4, 159, 130, 0.35);
+        }
+
+        .btn-share-deal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.95rem 1.15rem;
+            background-color: #ecfdf5;
+            color: var(--primary-accent);
+            border: 1.5px solid #a7f3d0;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
+
+        .btn-share-deal:hover {
+            background-color: var(--primary-accent);
+            color: #ffffff;
+            border-color: var(--primary-accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(4, 159, 130, 0.25);
+        }
+
+        /* Deep-Linked Spotlight Effect */
+        .deal-card.deal-card-spotlight {
+            border: 2px solid #049f82 !important;
+            box-shadow: 0 0 0 4px rgba(10, 250, 205, 0.35), 0 20px 35px -10px rgba(4, 159, 130, 0.35) !important;
+            animation: dealPulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes dealPulse {
+            0% {
+                box-shadow: 0 0 0 3px rgba(4, 159, 130, 0.25), 0 10px 25px rgba(0, 0, 0, 0.08);
+            }
+            100% {
+                box-shadow: 0 0 0 6px rgba(10, 250, 205, 0.5), 0 20px 35px rgba(4, 159, 130, 0.35);
+            }
+        }
+
+        .deal-spotlight-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: linear-gradient(135deg, #049f82, #0afacd);
+            color: #131313;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 2px 6px rgba(10, 250, 205, 0.3);
+        }
+
+        /* Floating Toast Notification */
+        .deals-toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background-color: #131313;
+            color: #ffffff;
+            padding: 0.85rem 1.5rem;
+            border-radius: 9999px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border: 1px solid #0afacd;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+
+        .deals-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .deals-toast i {
+            color: #0afacd;
+            font-size: 1.1rem;
         }
 
         .deal-terms-footnote {
@@ -499,6 +603,12 @@
         <p style="margin: 0 0 0.5rem 0;">&copy; 2026 SwiphtGreen. All rights reserved. &bull; <a href="privacy.html" style="color: #0afacd; text-decoration: none;">Privacy & Terms</a></p>
         <p style="margin: 0; color: #94a3b8; font-size: 0.8rem;">Promotional pricing and equipment allocations are subject to stock availability and site survey feasibility.</p>
     </footer>
+
+    <!-- Floating Toast Notification for Deal Link Sharing -->
+    <div id="deals-toast" class="deals-toast" role="status" aria-live="polite">
+        <i class="fas fa-check-circle"></i>
+        <span id="deals-toast-msg">Link copied to clipboard!</span>
+    </div>
 
     <!-- Shared Navigation & Mobile Hamburger script -->
     <script src="nav.js"></script>
