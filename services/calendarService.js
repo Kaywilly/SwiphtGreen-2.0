@@ -253,9 +253,72 @@ async function deleteCalendarEvent(eventId) {
     }
 }
 
+/**
+ * Creates a project installation kickoff appointment event in Google Calendar.
+ * @param {object} params
+ * @param {string} params.email - Customer email
+ * @param {string} params.customerName - Customer name
+ * @param {string} params.configName - Configuration name
+ * @param {string} params.startIso - Start time in ISO format (UTC)
+ * @param {string} [params.customerPhone] - Customer phone
+ * @returns {Promise<object|null>}
+ */
+async function createInstallationKickoffEvent({ email, customerName, configName, startIso, customerPhone }) {
+    const calendarId = process.env.GOOGLE_CALENDAR_ID || 'swiphtgreen@gmail.com';
+    const calendar = getCalendarClient();
+
+    const startTime = new Date(startIso);
+    const endTime = new Date(startTime.getTime() + 2 * 60 * 60 * 1000); // 2 hour duration
+
+    const eventDetails = {
+        summary: `SwiphtGreen Installation Kickoff: ${customerName || email}`,
+        description: `Project installation commencement for ${configName || 'Solar System'}.\nCustomer: ${customerName || 'Customer'} (${email})\nPhone: ${customerPhone || 'N/A'}\nScheduled Start: ${startIso}`,
+        start: {
+            dateTime: startTime.toISOString(),
+            timeZone: 'Africa/Lagos',
+        },
+        end: {
+            dateTime: endTime.toISOString(),
+            timeZone: 'Africa/Lagos',
+        },
+        attendees: [
+            { email }
+        ],
+        reminders: {
+            useDefault: true
+        }
+    };
+
+    if (!calendar) {
+        console.log('[CalendarService] Operating in simulated/mock mode. Simulated installation kickoff event:', eventDetails);
+        return {
+            id: `mock-install-${Date.now()}`,
+            htmlLink: 'https://calendar.google.com',
+            invitesSent: false
+        };
+    }
+
+    try {
+        const response = await calendar.events.insert({
+            calendarId,
+            resource: eventDetails,
+            sendUpdates: 'all'
+        });
+        console.log(`[CalendarService] Successfully created installation kickoff event: ${response.data.id}`);
+        return {
+            ...response.data,
+            invitesSent: true
+        };
+    } catch (error) {
+        console.error('[CalendarService] Failed to create installation kickoff event:', error.message || error);
+        return null;
+    }
+}
+
 module.exports = {
     getAvailableSlots,
     createSurveyEvent,
     getCalendarEvent,
-    deleteCalendarEvent
+    deleteCalendarEvent,
+    createInstallationKickoffEvent
 };

@@ -18,7 +18,7 @@ const { calculateSystemPackage, getPowerProfile } = require('./utils/solarSizing
 const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus, getDeals } = require('./services/sheetsService');
 const { getUsdToNgnRate } = require('./services/currencyService');
 const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
-const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent } = require('./services/calendarService');
+const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent, createInstallationKickoffEvent } = require('./services/calendarService');
 const { createEventLogService } = require('./services/eventLogService');
 const { initProjectService, flipOverduePending } = require('./services/projectService');
 
@@ -2037,7 +2037,7 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
         return res.status(403).json({ error: 'Access denied. Only ADMIN can issue receipts.' });
     }
 
-    const { configId, paymentDate, amountPaid, commencementDate, receiptNotes } = req.body;
+    const { configId, paymentDate, amountPaid, commencementDate, commencementTime, receiptNotes } = req.body;
     if (!configId || !paymentDate || !amountPaid || !commencementDate) {
         return res.status(400).json({ error: 'All receipt details are required.' });
     }
@@ -2051,18 +2051,111 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
             return res.status(400).json({ error: 'Configuration must be INVOICED before issuing receipt.' });
         }
 
+        // Parse commencement date & time to Lagos WAT ISO
+        let plannedStartAt = null;
+        if (commencementDate) {
+            const trimmedDate = String(commencementDate).trim();
+            const timePart = (commencementTime && String(commencementTime).trim()) || '09:00';
+            if (trimmedDate.includes('T')) {
+                // Datetime local format: YYYY-MM-DDTHH:mm
+                const [dPart, tPart] = trimmedDate.split('T');
+                const [y, m, d] = dPart.split('-');
+                const [hr, min] = tPart.split(':');
+                const utcMs = Date.UTC(parseInt(y), parseInt(m) - 1, parseInt(d), parseInt(hr) - 1, parseInt(min));
+                plannedStartAt = new Date(utcMs).toISOString();
+            } else {
+                // Standard YYYY-MM-DD format
+                const [y, m, d] = trimmedDate.split('-').map(Number);
+                const [hr, min] = timePart.split(':').map(Number);
+                if (y && m && d) {
+                    // WAT is UTC+1 -> UTC is hr - 1
+                    const utcMs = Date.UTC(y, m - 1, d, (hr || 9) - 1, min || 0);
+                    plannedStartAt = new Date(utcMs).toISOString();
+                }
+            }
+        }
+
         const updateData = {
             status: 'RECEIPT_ISSUED',
             receiptDetails: {
                 paymentDate,
                 amountPaid: parseFloat(amountPaid),
                 commencementDate,
+                commencementTime: commencementTime || '09:00',
+                plannedStartAt,
                 notes: receiptNotes || ''
             },
             updatedAt: new Date().toISOString()
         };
 
         await dbHelper.updateDoc('user_configs', configId, updateData);
+
+        // --- Automatically Create and Sync Project Tracking Record ---
+        const projectId = `proj_${configId}`;
+        const now = new Date();
+        const nowIso = now.toISOString();
+
+        let projectStatus = 'SCHEDULED';
+        let pendingReason = null;
+        if (!plannedStartAt) {
+            projectStatus = 'PENDING';
+            pendingReason = 'No date set';
+        } else if (plannedStartAt <= nowIso) {
+            projectStatus = 'PENDING';
+            pendingReason = 'Commencement date already passed';
+        }
+
+        const projectData = {
+            id: projectId,
+            configId,
+            customerName: currentRecord.customerName || 'Valued Customer',
+            customerEmail: currentRecord.customerEmail,
+            customerPhone: currentRecord.customerPhone || '',
+            configName: currentRecord.configName || `Solar Setup (${currentRecord.specs?.panelCount || 0} Panels)`,
+            status: projectStatus,
+            plannedStartAt,
+            pendingReason,
+            autoPendingAt: null,
+            statusEmailSent: false,
+            adminEmailSent: false,
+            statusHistory: [
+                {
+                    status: projectStatus,
+                    by: req.user.email,
+                    note: 'Project automatically created upon payment receipt issuance',
+                    timestamp: nowIso
+                }
+            ],
+            createdAt: nowIso,
+            updatedAt: nowIso
+        };
+
+        await dbHelper.setDoc('projects', projectId, projectData, { merge: true });
+
+        // --- Automatically Schedule Installation Kickoff in Google Calendar ---
+        let calendarEventId = null;
+        let calendarEventLink = null;
+        if (plannedStartAt) {
+            try {
+                const calRes = await createInstallationKickoffEvent({
+                    email: currentRecord.customerEmail,
+                    customerName: currentRecord.customerName,
+                    configName: currentRecord.configName,
+                    startIso: plannedStartAt,
+                    customerPhone: currentRecord.customerPhone
+                });
+                if (calRes && calRes.id) {
+                    calendarEventId = calRes.id;
+                    calendarEventLink = calRes.htmlLink || null;
+                    await dbHelper.updateDoc('projects', projectId, {
+                        calendarEventId,
+                        calendarEventLink
+                    });
+                }
+            } catch (calErr) {
+                console.error('[CalendarService] Failed to create installation calendar kickoff event:', calErr.message || calErr);
+            }
+        }
         
         let receiptEmailSent = false;
         try {

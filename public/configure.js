@@ -4527,6 +4527,8 @@ document.addEventListener('DOMContentLoaded', () => {
         nextWeek.setDate(nextWeek.getDate() + 7);
         const nextWeekStr = nextWeek.toISOString().split('T')[0];
         document.getElementById('receipt-commencement-date').value = nextWeekStr;
+        const timeEl = document.getElementById('receipt-commencement-time');
+        if (timeEl) timeEl.value = '09:00';
 
         modal.style.display = 'flex';
     };
@@ -4538,6 +4540,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const paymentDate = document.getElementById('receipt-payment-date').value;
         const amountPaid = document.getElementById('receipt-amount-paid').value;
         const commencementDate = document.getElementById('receipt-commencement-date').value;
+        const commencementTime = document.getElementById('receipt-commencement-time')?.value || '09:00';
+        const receiptNotes = document.getElementById('receipt-notes')?.value || '';
 
         const btnSubmit = document.getElementById('btn-submit-receipt');
         btnSubmit.disabled = true;
@@ -4551,7 +4555,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     configId,
                     paymentDate,
                     amountPaid: parseFloat(amountPaid),
-                    commencementDate
+                    commencementDate,
+                    commencementTime,
+                    receiptNotes
                 })
             });
 
@@ -4559,7 +4565,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw new Error(data.error || 'Failed to issue receipt.');
 
             await loadAdminPortal();
-            alert('Receipt successfully issued and emailed!');
+            if (typeof loadAdminProjectsList === 'function') {
+                await loadAdminProjectsList();
+            }
+            alert('Receipt successfully issued, project created, and calendar kickoff event scheduled!');
             document.getElementById('receipt-modal').style.display = 'none';
         } catch (err) {
             alert('Error issuing receipt: ' + err.message);

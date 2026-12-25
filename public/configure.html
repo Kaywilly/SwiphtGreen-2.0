@@ -1255,9 +1255,15 @@
                             <div style="font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem;">Prefilled with invoiced obligation subtotal. Adjust if deposit.</div>
                         </div>
 
-                        <div class="form-group">
-                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Proposed Project Commencement Date</label>
-                            <input type="date" id="receipt-commencement-date" class="form-input" required style="padding: 0.5rem 0.75rem;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div class="form-group">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Commencement Date</label>
+                                <input type="date" id="receipt-commencement-date" class="form-input" required style="padding: 0.5rem 0.75rem;">
+                            </div>
+                            <div class="form-group">
+                                <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem;">Start Time (WAT / Lagos)</label>
+                                <input type="time" id="receipt-commencement-time" class="form-input" value="09:00" required style="padding: 0.5rem 0.75rem;">
+                            </div>
                         </div>
 
                         <div class="form-group">
