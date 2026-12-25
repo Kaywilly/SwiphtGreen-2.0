@@ -3803,8 +3803,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const rsvpStatus = cfg.surveyAppointment && cfg.surveyAppointment.rsvpStatus ? cfg.surveyAppointment.rsvpStatus : null;
             let rsvpBadge = '';
-            if (rsvpStatus) {
-                const rsvpColor = rsvpStatus === 'accepted' ? '#16a34a' : (rsvpStatus === 'declined' ? '#dc2626' : '#d97706');
+            if (cfg.status === 'RECEIPT_ISSUED' || cfg.status === 'CONFIRMED' || rsvpStatus === 'accepted') {
+                rsvpBadge = `<span style="font-size: 0.75rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: #fafbfb; border: 1px solid #16a34a; color: #16a34a; font-weight: 600; margin-left: 0.5rem;"><i class="fas fa-check"></i> RSVP: Confirmed</span>`;
+            } else if (rsvpStatus) {
+                const rsvpColor = rsvpStatus === 'declined' ? '#dc2626' : '#d97706';
                 rsvpBadge = `<span style="font-size: 0.75rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: #fafbfb; border: 1px solid ${rsvpColor}; color: ${rsvpColor}; font-weight: 600; margin-left: 0.5rem;">RSVP: ${escapeHtml(rsvpStatus)}</span>`;
             }
 

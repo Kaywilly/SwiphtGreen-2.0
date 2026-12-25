@@ -2017,6 +2017,8 @@ app.post('/api/admin/configs/confirm', requireAuth, async (req, res) => {
     try {
         await dbHelper.updateDoc('user_configs', configId, {
             status: 'CONFIRMED',
+            'surveyAppointment.status': 'CONFIRMED',
+            'surveyAppointment.rsvpStatus': 'accepted',
             updatedAt: new Date().toISOString()
         });
         return res.json({ success: true, message: 'Survey RSVP confirmed.' });
@@ -2088,6 +2090,11 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
             },
             updatedAt: new Date().toISOString()
         };
+
+        if (currentRecord.surveyAppointment) {
+            updateData['surveyAppointment.status'] = 'CONFIRMED';
+            updateData['surveyAppointment.rsvpStatus'] = 'accepted';
+        }
 
         await dbHelper.updateDoc('user_configs', configId, updateData);
 
