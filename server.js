@@ -20,6 +20,7 @@ const { getUsdToNgnRate } = require('./services/currencyService');
 const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
 const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent } = require('./services/calendarService');
 const { createEventLogService } = require('./services/eventLogService');
+const { initProjectService, flipOverduePending } = require('./services/projectService');
 
 // --- Initialization ---
 const app = express();
@@ -449,7 +450,8 @@ const mockStore = {
     gift_power_submissions: {},
     gift_power_bookings: {},
     admin_events: {},
-    admin_tab_state: {}
+    admin_tab_state: {},
+    projects: {}
 };
 
 const MOCK_STORE_FILE = path.resolve(__dirname, 'mockStore.json');
@@ -470,6 +472,7 @@ dbHelper = createDbHelper({
     persistMockStore: saveMockStore
 });
 const { logAdminEvent } = createEventLogService(dbHelper);
+initProjectService({ dbHelper, logAdminEvent });
 
 /**
  * Parses cookies from raw request headers.
@@ -3051,6 +3054,173 @@ app.post('/api/cron/admin-hourly-digest', async (req, res) => {
     } catch (err) {
         console.error('[Cron] Critical error running hourly administrative digest:', err);
         return res.status(500).json({ error: 'Internal server error while executing admin digest.' });
+    }
+});
+
+/**
+ * @route POST /api/cron/projects-overdue-check
+ * @description Automatically checks for overdue SCHEDULED projects and flips them to PENDING.
+ * @access Private (Protected via X-Cron-Secret header)
+ */
+app.post('/api/cron/projects-overdue-check', async (req, res) => {
+    const cronSecret = req.headers['x-cron-secret'];
+    const expectedSecret = process.env.CRON_SECRET;
+
+    if (!expectedSecret || !cronSecret || cronSecret !== expectedSecret) {
+        return res.status(401).json({ error: 'Unauthorized. Shared cron secret is missing or invalid.' });
+    }
+
+    try {
+        const result = await flipOverduePending(new Date());
+        return res.json({
+            success: true,
+            message: `Overdue projects check completed. Flipped ${result.flippedCount} project(s) to PENDING.`,
+            ...result
+        });
+    } catch (err) {
+        console.error('[Cron] Critical error running overdue projects check:', err);
+        return res.status(500).json({ error: 'Internal server error while executing overdue projects check.' });
+    }
+});
+
+/**
+ * @route GET /api/admin/projects
+ * @description Retrieves all projects for the Admin Console, running an automatic overdue check first.
+ * @access Private (Staff Roles: ADMIN, SURVEYOR, SALES)
+ */
+app.get('/api/admin/projects', requireAuth, async (req, res) => {
+    const role = req.user.role;
+    if (!['ADMIN', 'SURVEYOR', 'SALES'].includes(role)) {
+        return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
+    }
+
+    try {
+        // Fast, idempotent flip check
+        await flipOverduePending(new Date());
+
+        const projectDocs = await dbHelper.getCollection('projects');
+        const projects = projectDocs.map(({ id, data }) => ({ id, ...data }));
+
+        // Sort descending by plannedStartAt or createdAt
+        projects.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+        return res.json({ success: true, projects });
+    } catch (err) {
+        console.error('[Admin] Error fetching projects:', err);
+        return res.status(500).json({ error: 'Failed to retrieve projects.' });
+    }
+});
+
+/**
+ * @route GET /api/projects/mine
+ * @description Retrieves projects belonging to the authenticated customer, running an automatic overdue check first.
+ * @access Private
+ */
+app.get('/api/projects/mine', requireAuth, async (req, res) => {
+    try {
+        // Fast, idempotent flip check
+        await flipOverduePending(new Date());
+
+        const projectDocs = await dbHelper.getCollection('projects', [
+            { field: 'customerEmail', operator: '==', value: req.user.email }
+        ]);
+        const projects = projectDocs.map(({ id, data }) => ({ id, ...data }));
+
+        projects.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+        return res.json({ success: true, projects });
+    } catch (err) {
+        console.error('[Projects] Error fetching customer projects:', err);
+        return res.status(500).json({ error: 'Failed to retrieve your projects.' });
+    }
+});
+
+/**
+ * @route POST /api/admin/projects/:id/status
+ * @description Updates the status and/or planned start date/time of a project.
+ * @access Private (Staff Roles: ADMIN, SURVEYOR, SALES)
+ */
+app.post('/api/admin/projects/:id/status', requireAuth, async (req, res) => {
+    const role = req.user.role;
+    if (!['ADMIN', 'SURVEYOR', 'SALES'].includes(role)) {
+        return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
+    }
+
+    const { id } = req.params;
+    const { status, plannedStartAt, note } = req.body;
+
+    const allowedStatuses = ['SCHEDULED', 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
+    if (status && !allowedStatuses.includes(status)) {
+        return res.status(400).json({ error: 'Invalid project status.' });
+    }
+
+    try {
+        const projDoc = await dbHelper.getDoc('projects', id);
+        if (!projDoc.exists) {
+            return res.status(404).json({ error: 'Project not found.' });
+        }
+
+        const project = projDoc.data();
+        const updateData = { updatedAt: new Date().toISOString() };
+
+        // Validation: Setting a project to SCHEDULED requires a plannedStartAt in the future
+        if (status === 'SCHEDULED') {
+            const targetDate = plannedStartAt || project.plannedStartAt;
+            if (!targetDate) {
+                return res.status(400).json({ error: 'Setting a project to SCHEDULED requires a planned date and time in the future.' });
+            }
+
+            const parsedTarget = new Date(targetDate);
+            if (isNaN(parsedTarget.getTime()) || parsedTarget <= new Date()) {
+                return res.status(400).json({ error: 'Setting a project to SCHEDULED requires a planned date and time strictly in the future.' });
+            }
+
+            updateData.plannedStartAt = parsedTarget.toISOString();
+            updateData.status = 'SCHEDULED';
+            updateData.pendingReason = null;
+            updateData.autoPendingAt = null;
+        } else if (status === 'IN_PROGRESS') {
+            updateData.status = 'IN_PROGRESS';
+            updateData.pendingReason = null;
+            updateData.autoPendingAt = null;
+            if (plannedStartAt) {
+                updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
+            }
+        } else if (status === 'PENDING') {
+            updateData.status = 'PENDING';
+            if (note) {
+                updateData.pendingReason = note;
+            }
+            if (plannedStartAt) {
+                updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
+            }
+        } else if (status) {
+            updateData.status = status;
+            if (plannedStartAt) {
+                updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
+            }
+        } else if (plannedStartAt) {
+            updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
+        }
+
+        // Append to status history if status changed
+        if (status && status !== project.status) {
+            const statusHistory = project.statusHistory || [];
+            statusHistory.push({
+                status,
+                by: req.user.email,
+                note: note || `Status updated to ${status}`,
+                timestamp: new Date().toISOString()
+            });
+            updateData.statusHistory = statusHistory;
+        }
+
+        await dbHelper.updateDoc('projects', id, updateData);
+        return res.json({ success: true, message: 'Project updated successfully.', project: { ...project, ...updateData } });
+
+    } catch (err) {
+        console.error('[Admin] Error updating project status:', err);
+        return res.status(500).json({ error: 'Failed to update project.' });
     }
 });
 

@@ -1012,6 +1012,7 @@
                         <button class="tab-btn" id="admin-tab-investors" style="display: none;" aria-label="Investor Management"><i class="fas fa-coins"></i> <span>Investor Management</span></button>
                         <button class="tab-btn" id="admin-tab-links" style="display: none;" aria-label="Shareable Links"><i class="fas fa-link"></i> <span>Shareable Links</span></button>
                         <button class="tab-btn" id="admin-tab-gift-power" style="display: none;" aria-label="Gift Power Leads"><i class="fas fa-gift"></i> <span>Gift Power Leads</span></button>
+                        <button class="tab-btn" id="admin-tab-projects" style="display: none;" aria-label="Projects"><i class="fas fa-tasks"></i> <span>Projects</span></button>
                     </div>
                     <button class="btn btn-primary" id="btn-open-create-proposal" style="width: auto; padding: 0.5rem 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; background-color: var(--primary);"><i class="fas fa-plus-circle"></i> Create Custom Proposal</button>
                 </div>
@@ -1065,6 +1066,52 @@
                     <div id="admin-gift-power-list">
                         <!-- Loaded dynamically -->
                     </div>
+                </div>
+
+                <div id="admin-projects-view" style="display: none;">
+                    <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                        <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-dark);">Filter Status:</span>
+                        <button class="project-filter-chip active" data-status="ALL" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">All (<span id="proj-count-all">0</span>)</button>
+                        <button class="project-filter-chip" data-status="PENDING" id="chip-filter-pending" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid #f87171; background: #fee2e2; color: #b91c1c; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Pending (<span id="proj-count-pending">0</span>)</button>
+                        <button class="project-filter-chip" data-status="SCHEDULED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Scheduled (<span id="proj-count-scheduled">0</span>)</button>
+                        <button class="project-filter-chip" data-status="IN_PROGRESS" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">In Progress (<span id="proj-count-in-progress">0</span>)</button>
+                        <button class="project-filter-chip" data-status="COMPLETED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Completed (<span id="proj-count-completed">0</span>)</button>
+                    </div>
+                    <div id="admin-projects-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Status Modal -->
+            <div id="project-status-modal" class="invoice-modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(19, 19, 19, 0.6); align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+                <div class="invoice-modal-content" style="background-color: #fafbfb; padding: 2rem; border: 2px solid var(--primary); border-radius: 12px; width: 90%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                    <h3 style="color: var(--primary); font-family: 'Fredoka', sans-serif; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;"><i class="fas fa-calendar-alt"></i> Update Project Status</h3>
+                    <form id="project-status-form" style="display: flex; flex-direction: column; gap: 1rem;">
+                        <input type="hidden" id="modal-project-id">
+                        <div class="form-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Select Target Status</label>
+                            <select id="modal-project-status" class="form-select" style="padding: 0.5rem 0.75rem;">
+                                <option value="SCHEDULED">SCHEDULED (Requires Future Date & Time)</option>
+                                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                <option value="PENDING">PENDING</option>
+                                <option value="COMPLETED">COMPLETED</option>
+                                <option value="CANCELLED">CANCELLED</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="modal-date-time-group">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Planned Start Date & Time (WAT / Lagos)</label>
+                            <input type="datetime-local" id="modal-planned-start-at" class="form-input" style="padding: 0.5rem 0.75rem;">
+                        </div>
+                        <div class="form-group" id="modal-reason-group" style="display: none;">
+                            <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Pending Reason</label>
+                            <input type="text" id="modal-pending-reason" class="form-input" placeholder="e.g. Awaiting customer confirmation" style="padding: 0.5rem 0.75rem;">
+                        </div>
+                        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
+                            <button type="button" class="btn" id="btn-cancel-project-status" style="width: auto; padding: 0.5rem 1rem; background: #e2e8f0; color: #475569;">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btn-save-project-status" style="width: auto; padding: 0.5rem 1.25rem;">Save Changes</button>
+                        </div>
+                    </form>
                 </div>
             </div>
 

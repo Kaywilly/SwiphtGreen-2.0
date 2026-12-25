@@ -12,7 +12,8 @@ document.addEventListener('DOMContentLoaded', () => {
         loadedCustomerConfigs: [],
         loadedInvestorData: null,
         loadedAdminInvestors: null,
-        loadedGiftPowerSubmissions: []
+        loadedGiftPowerSubmissions: [],
+        loadedProjects: []
     };
 
     const escapeHtml = (value) => String(value ?? '').replace(/[&<>"'`]/g, character => ({
@@ -2542,6 +2543,284 @@ document.addEventListener('DOMContentLoaded', () => {
         return lead || null;
     };
 
+    let activeProjectFilter = 'ALL';
+
+    const formatProjectWATDateTime = (isoString) => {
+        if (!isoString) {
+            return '<span style="background: #f1f5f9; color: #64748b; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">No date set</span>';
+        }
+        try {
+            const date = new Date(isoString);
+            const formatted = date.toLocaleString('en-GB', {
+                timeZone: 'Africa/Lagos',
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+            });
+            return `${formatted} WAT`;
+        } catch (e) {
+            return escapeHtml(isoString);
+        }
+    };
+
+    const loadAdminProjectsList = async () => {
+        const container = document.getElementById('admin-projects-list');
+        if (!container) return;
+        container.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 2rem;"><i class="fas fa-spinner fa-spin"></i> Loading projects...</div>`;
+
+        try {
+            const response = await adminFetch('/api/admin/projects');
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Failed to load projects.');
+
+            state.loadedProjects = data.projects || [];
+            renderAdminProjectsList(state.loadedProjects, activeProjectFilter);
+        } catch (err) {
+            console.error('[Admin] Error loading projects:', err);
+            container.innerHTML = `<div style="text-align: center; color: #ef4444; padding: 2rem;"><i class="fas fa-exclamation-circle"></i> ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    const renderAdminProjectsList = (projects, filter = 'ALL') => {
+        const container = document.getElementById('admin-projects-list');
+        if (!container) return;
+
+        // Update counts
+        const allCount = projects.length;
+        const pendingCount = projects.filter(p => p.status === 'PENDING').length;
+        const scheduledCount = projects.filter(p => p.status === 'SCHEDULED').length;
+        const inProgressCount = projects.filter(p => p.status === 'IN_PROGRESS').length;
+        const completedCount = projects.filter(p => p.status === 'COMPLETED').length;
+
+        const elAll = document.getElementById('proj-count-all');
+        const elPending = document.getElementById('proj-count-pending');
+        const elScheduled = document.getElementById('proj-count-scheduled');
+        const elInProgress = document.getElementById('proj-count-in-progress');
+        const elCompleted = document.getElementById('proj-count-completed');
+
+        if (elAll) elAll.textContent = allCount;
+        if (elPending) elPending.textContent = pendingCount;
+        if (elScheduled) elScheduled.textContent = scheduledCount;
+        if (elInProgress) elInProgress.textContent = inProgressCount;
+        if (elCompleted) elCompleted.textContent = completedCount;
+
+        // Highlight Pending chip if pendingCount > 0
+        const chipPending = document.getElementById('chip-filter-pending');
+        if (chipPending) {
+            if (pendingCount > 0) {
+                chipPending.style.background = '#fee2e2';
+                chipPending.style.color = '#b91c1c';
+                chipPending.style.borderColor = '#f87171';
+                chipPending.style.fontWeight = '800';
+                chipPending.style.boxShadow = '0 0 0 2px rgba(239, 68, 68, 0.2)';
+            } else {
+                chipPending.style.boxShadow = 'none';
+                chipPending.style.fontWeight = '600';
+            }
+        }
+
+        // Apply Filter
+        const filteredProjects = filter === 'ALL'
+            ? projects
+            : projects.filter(p => p.status === filter);
+
+        if (filteredProjects.length === 0) {
+            container.innerHTML = `<div style="text-align: center; color: var(--muted); padding: 3rem 1rem; border: 1px dashed var(--border-color); border-radius: 8px; background-color: #fff;"><p style="font-size: 0.95rem; font-weight: 600; margin: 0;">No projects found for status '${escapeHtml(filter)}'.</p></div>`;
+            return;
+        }
+
+        container.innerHTML = '';
+        filteredProjects.forEach(project => {
+            const card = document.createElement('div');
+            card.className = 'history-card project-card';
+            card.setAttribute('data-id', project.id);
+            card.style.marginBottom = '1.25rem';
+            card.style.border = project.status === 'PENDING' ? '1.5px solid #f87171' : '1px solid var(--border-color)';
+            card.style.borderRadius = '12px';
+            card.style.padding = '1.25rem';
+            card.style.backgroundColor = project.status === 'PENDING' ? '#fffdfd' : '#ffffff';
+            card.style.display = 'flex';
+            card.style.flexDirection = 'column';
+            card.style.boxShadow = '0 2px 4px rgba(0,0,0,0.02)';
+
+            const statusMap = {
+                SCHEDULED: { label: 'Scheduled', bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd' },
+                PENDING: { label: 'Pending', bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' },
+                IN_PROGRESS: { label: 'In Progress', bg: '#ddfdf7', color: '#049f82', border: '#a7f3d0' },
+                COMPLETED: { label: 'Completed', bg: '#d1fae5', color: '#15803d', border: '#34d399' },
+                CANCELLED: { label: 'Cancelled', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' }
+            };
+
+            const statusInfo = statusMap[project.status] || { label: project.status, bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
+
+            const autoPendingBadge = project.autoPendingAt
+                ? `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-left: 6px; text-transform: uppercase;">Automatic</span>`
+                : '';
+
+            const reasonBlock = (project.status === 'PENDING' && project.pendingReason)
+                ? `<div style="margin-top: 0.5rem; font-size: 0.85rem; color: #b91c1c; background: #fff5f5; border: 1px solid #fed7d7; padding: 0.5rem 0.75rem; border-radius: 6px; line-height: 1.4;">
+                    <strong>Reason:</strong> ${escapeHtml(project.pendingReason)}
+                   </div>`
+                : '';
+
+            const dateDisplay = formatProjectWATDateTime(project.plannedStartAt);
+
+            card.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                    <div>
+                        <h4 style="margin: 0 0 0.25rem 0; font-size: 1.1rem; color: var(--text-dark); display: flex; align-items: center; gap: 0.5rem;">
+                            ${escapeHtml(project.customerName || 'Valued Customer')}
+                            <span style="font-size: 0.75rem; font-weight: 600; color: var(--muted); background: #f8fafc; padding: 2px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">Config #${escapeHtml(project.configId || 'N/A')}</span>
+                        </h4>
+                        <div style="font-size: 0.85rem; color: var(--muted);">
+                            <i class="fas fa-envelope"></i> ${escapeHtml(project.customerEmail || 'No email')} 
+                            ${project.customerPhone ? `&bull; <i class="fas fa-phone"></i> ${escapeHtml(project.customerPhone)}` : ''}
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span style="background: ${statusInfo.bg}; color: ${statusInfo.color}; border: 1px solid ${statusInfo.border}; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700;">
+                            ${statusInfo.label}
+                        </span>
+                        ${autoPendingBadge}
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 0.75rem; font-size: 0.85rem;">
+                    <div>
+                        <strong style="color: var(--muted); display: block; font-size: 0.75rem; text-transform: uppercase;">System Package</strong>
+                        <span style="color: var(--text-dark); font-weight: 600;">${escapeHtml(project.configName || 'Solar Installation')}</span>
+                    </div>
+                    <div>
+                        <strong style="color: var(--muted); display: block; font-size: 0.75rem; text-transform: uppercase;">Planned Commencement</strong>
+                        <span style="color: var(--primary); font-weight: 700;">${dateDisplay}</span>
+                    </div>
+                </div>
+
+                ${reasonBlock}
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap;">
+                    ${project.status === 'PENDING' ? `
+                        <button class="btn btn-primary btn-move-scheduled" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: #0284c7; border-color: #0284c7;">
+                            <i class="fas fa-calendar-plus"></i> Schedule New Date
+                        </button>
+                        <button class="btn btn-primary btn-move-in-progress" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: var(--primary);">
+                            <i class="fas fa-play"></i> Start (In Progress)
+                        </button>
+                    ` : ''}
+                    <button class="btn btn-outline btn-edit-project-status" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                        <i class="fas fa-edit"></i> Edit Status / Time
+                    </button>
+                </div>
+            `;
+
+            container.appendChild(card);
+        });
+
+        // Attach Card Button Listeners
+        container.querySelectorAll('.btn-move-scheduled').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                openProjectStatusModal(id, 'SCHEDULED');
+            });
+        });
+
+        container.querySelectorAll('.btn-move-in-progress').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                if (confirm('Are you sure you want to move this project directly to IN_PROGRESS?')) {
+                    await updateProjectStatus(id, { status: 'IN_PROGRESS' });
+                }
+            });
+        });
+
+        container.querySelectorAll('.btn-edit-project-status').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                openProjectStatusModal(id);
+            });
+        });
+    };
+
+    const openProjectStatusModal = (projectId, preselectedStatus) => {
+        const project = state.loadedProjects.find(p => p.id === projectId);
+        if (!project) return;
+
+        const modal = document.getElementById('project-status-modal');
+        const idInput = document.getElementById('modal-project-id');
+        const statusSelect = document.getElementById('modal-project-status');
+        const dateInput = document.getElementById('modal-planned-start-at');
+        const reasonInput = document.getElementById('modal-pending-reason');
+        const reasonGroup = document.getElementById('modal-reason-group');
+        const dateGroup = document.getElementById('modal-date-time-group');
+
+        if (!modal) return;
+
+        idInput.value = projectId;
+        statusSelect.value = preselectedStatus || project.status || 'SCHEDULED';
+
+        // Format plannedStartAt for datetime-local input (YYYY-MM-DDTHH:mm)
+        if (project.plannedStartAt) {
+            try {
+                const d = new Date(project.plannedStartAt);
+                // Convert to local or Lagos time ISO string for datetime-local
+                // Add offset for WAT (UTC+1)
+                const watDate = new Date(d.getTime() + (1 * 60 * 60 * 1000));
+                const isoLocal = watDate.toISOString().slice(0, 16);
+                dateInput.value = isoLocal;
+            } catch (e) {
+                dateInput.value = '';
+            }
+        } else {
+            dateInput.value = '';
+        }
+
+        reasonInput.value = project.pendingReason || '';
+
+        const updateVisibility = () => {
+            const st = statusSelect.value;
+            if (st === 'PENDING') {
+                reasonGroup.style.display = 'block';
+            } else {
+                reasonGroup.style.display = 'none';
+            }
+        };
+
+        statusSelect.onchange = updateVisibility;
+        updateVisibility();
+
+        modal.style.display = 'flex';
+    };
+
+    const updateProjectStatus = async (projectId, payload) => {
+        try {
+            const response = await adminFetch(`/api/admin/projects/${projectId}/status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Failed to update project.');
+            }
+
+            alert(data.message || 'Project updated successfully.');
+            const modal = document.getElementById('project-status-modal');
+            if (modal) modal.style.display = 'none';
+
+            await loadAdminProjectsList();
+        } catch (err) {
+            alert('Error: ' + err.message);
+        }
+    };
+
     const loadPortalData = async (user) => {
         if (!user) return;
         state.currentUser = user;
@@ -2586,6 +2865,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const tabGiftPower = document.getElementById('admin-tab-gift-power');
             if (tabGiftPower) {
                 tabGiftPower.style.display = 'block';
+            }
+
+            const tabProjects = document.getElementById('admin-tab-projects');
+            if (tabProjects) {
+                tabProjects.style.display = 'block';
             }
 
             await loadAdminPortal();
@@ -4702,6 +4986,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const adminViewGiftPower = document.getElementById('admin-gift-power-view');
 
     if (adminTabSlots && adminTabConfigs && adminTabApprovals && adminTabInvestors) {
+        const adminTabProjects = document.getElementById('admin-tab-projects');
+        const adminViewProjects = document.getElementById('admin-projects-view');
+
+        const deactivateProjectsTab = () => {
+            if (adminTabProjects) adminTabProjects.classList.remove('active');
+            if (adminViewProjects) adminViewProjects.style.display = 'none';
+        };
+
         adminTabSlots.addEventListener('click', (e) => {
             e.preventDefault();
             adminTabSlots.classList.add('active');
@@ -4710,6 +5002,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adminTabInvestors.classList.remove('active');
             if (adminTabLinks) adminTabLinks.classList.remove('active');
             if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+            deactivateProjectsTab();
             adminViewSlots.style.display = 'block';
             adminViewConfigs.style.display = 'none';
             adminViewApprovals.style.display = 'none';
@@ -4728,6 +5021,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adminTabInvestors.classList.remove('active');
             if (adminTabLinks) adminTabLinks.classList.remove('active');
             if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+            deactivateProjectsTab();
             adminViewSlots.style.display = 'none';
             adminViewConfigs.style.display = 'block';
             adminViewApprovals.style.display = 'none';
@@ -4746,6 +5040,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adminTabInvestors.classList.remove('active');
             if (adminTabLinks) adminTabLinks.classList.remove('active');
             if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+            deactivateProjectsTab();
             adminViewSlots.style.display = 'none';
             adminViewConfigs.style.display = 'none';
             adminViewApprovals.style.display = 'block';
@@ -4764,6 +5059,7 @@ document.addEventListener('DOMContentLoaded', () => {
             adminTabInvestors.classList.add('active');
             if (adminTabLinks) adminTabLinks.classList.remove('active');
             if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+            deactivateProjectsTab();
             adminViewSlots.style.display = 'none';
             adminViewConfigs.style.display = 'none';
             adminViewApprovals.style.display = 'none';
@@ -4784,6 +5080,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 adminTabInvestors.classList.remove('active');
                 adminTabLinks.classList.add('active');
                 if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+                deactivateProjectsTab();
                 adminViewSlots.style.display = 'none';
                 adminViewConfigs.style.display = 'none';
                 adminViewApprovals.style.display = 'none';
@@ -4802,6 +5099,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 adminTabInvestors.classList.remove('active');
                 if (adminTabLinks) adminTabLinks.classList.remove('active');
                 adminTabGiftPower.classList.add('active');
+                deactivateProjectsTab();
                 adminViewSlots.style.display = 'none';
                 adminViewConfigs.style.display = 'none';
                 adminViewApprovals.style.display = 'none';
@@ -4812,6 +5110,80 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 markTabAsSeen('giftPower');
             });
+        }
+
+        if (adminTabProjects && adminViewProjects) {
+            adminTabProjects.addEventListener('click', (e) => {
+                e.preventDefault();
+                adminTabSlots.classList.remove('active');
+                adminTabConfigs.classList.remove('active');
+                adminTabApprovals.classList.remove('active');
+                adminTabInvestors.classList.remove('active');
+                if (adminTabLinks) adminTabLinks.classList.remove('active');
+                if (adminTabGiftPower) adminTabGiftPower.classList.remove('active');
+                adminTabProjects.classList.add('active');
+
+                adminViewSlots.style.display = 'none';
+                adminViewConfigs.style.display = 'none';
+                adminViewApprovals.style.display = 'none';
+                adminViewInvestors.style.display = 'none';
+                if (adminViewLinks) adminViewLinks.style.display = 'none';
+                if (adminViewGiftPower) adminViewGiftPower.style.display = 'none';
+                adminViewProjects.style.display = 'block';
+
+                loadAdminProjectsList();
+            });
+
+            // Filter chips listeners
+            document.querySelectorAll('.project-filter-chip').forEach(chip => {
+                chip.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.querySelectorAll('.project-filter-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    activeProjectFilter = chip.getAttribute('data-status') || 'ALL';
+                    renderAdminProjectsList(state.loadedProjects, activeProjectFilter);
+                });
+            });
+
+            // Project status modal listeners
+            const btnCancelProjStatus = document.getElementById('btn-cancel-project-status');
+            if (btnCancelProjStatus) {
+                btnCancelProjStatus.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.getElementById('project-status-modal').style.display = 'none';
+                });
+            }
+
+            const formProjStatus = document.getElementById('project-status-form');
+            if (formProjStatus) {
+                formProjStatus.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const projectId = document.getElementById('modal-project-id').value;
+                    const status = document.getElementById('modal-project-status').value;
+                    const dateVal = document.getElementById('modal-planned-start-at').value;
+                    const note = document.getElementById('modal-pending-reason').value;
+
+                    let plannedStartAt = null;
+                    if (dateVal) {
+                        // dateVal is YYYY-MM-DDTHH:mm
+                        const [dPart, tPart] = dateVal.split('T');
+                        const [y, m, d] = dPart.split('-');
+                        const [hr, min] = tPart.split(':');
+                        // Lagos is UTC+1 => subtract 1 hour to get UTC
+                        const utcMs = Date.UTC(parseInt(y), parseInt(m) - 1, parseInt(d), parseInt(hr) - 1, parseInt(min));
+                        plannedStartAt = new Date(utcMs).toISOString();
+                    }
+
+                    if (status === 'SCHEDULED') {
+                        if (!plannedStartAt || new Date(plannedStartAt) <= new Date()) {
+                            alert('Setting a project to SCHEDULED requires a planned date and time in the future.');
+                            return;
+                        }
+                    }
+
+                    await updateProjectStatus(projectId, { status, plannedStartAt, note });
+                });
+            }
         }
     }
 

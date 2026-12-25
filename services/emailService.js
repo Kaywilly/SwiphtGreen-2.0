@@ -1580,6 +1580,107 @@ async function sendAdminDigestEmail(recipientEmail, events) {
     });
 }
 
+function formatLagosDateTime(isoString) {
+    if (!isoString) return 'No date set';
+    try {
+        const date = new Date(isoString);
+        // Format: Fri, 12 Dec 2026, 9:00 AM
+        const formatted = date.toLocaleString('en-GB', {
+            timeZone: 'Africa/Lagos',
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        });
+        return `${formatted} WAT`;
+    } catch (e) {
+        return isoString;
+    }
+}
+
+async function sendProjectPendingCustomerEmail(email, customerName, configName) {
+    const htmlContent = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #049f82; margin: 0;">SwiphtGreen</h1>
+                <p style="color: #474848; font-size: 0.9rem; margin-top: 5px;">Your independent power partner</p>
+            </div>
+            <h2 style="color: #131313; text-align: center; margin-bottom: 24px;">Project Status Update: Pending</h2>
+            <p style="color: #474848; font-size: 1rem; line-height: 1.6;">
+                Dear ${escapeHtml(customerName || 'Customer')},
+            </p>
+            <p style="color: #474848; font-size: 1rem; line-height: 1.6;">
+                Your project (<strong>${escapeHtml(configName || 'Solar Installation')}</strong>) has not started on the planned date. Our team is arranging a new date and will contact you shortly.
+            </p>
+            <p style="color: #474848; font-size: 0.95rem; line-height: 1.6; margin-top: 20px;">
+                We apologize for the delay and appreciate your patience as we ensure all logistics and hardware are ready for your installation.
+            </p>
+            <hr style="border: 0; border-top: 1px solid #ddfdf7; margin: 30px 0;" />
+            <p style="color: #718096; font-size: 0.75rem; text-align: center; margin: 0;">
+                © 2026 SwiphtGreen. All rights reserved.
+            </p>
+        </div>
+    `;
+
+    return sendEmail({
+        to: email,
+        subject: `SwiphtGreen Project Update: Pending (${configName || 'Solar Installation'})`,
+        htmlContent
+    });
+}
+
+async function sendProjectsFlippedAdminEmail(adminEmail, flippedProjects) {
+    if (!flippedProjects || flippedProjects.length === 0) return;
+
+    let listHtml = '';
+    flippedProjects.forEach(p => {
+        const formattedDate = formatLagosDateTime(p.plannedStartAt);
+        listHtml += `
+            <li style="margin-bottom: 12px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px;">
+                <strong>${escapeHtml(p.customerName || 'Customer')}</strong> — <em>${escapeHtml(p.configName || 'Solar Project')}</em><br/>
+                <span style="color: #e53e3e; font-size: 0.9rem;">Planned Start: ${formattedDate}</span><br/>
+                <span style="color: #718096; font-size: 0.85rem;">Project ID: ${p.id}</span>
+            </li>
+        `;
+    });
+
+    const adminProjectsUrl = process.env.BASE_URL ? `${process.env.BASE_URL}/configure.html#admin-projects` : 'https://swiphtgreen.com/configure.html#admin-projects';
+
+    const htmlContent = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h1 style="color: #049f82; margin: 0;">SwiphtGreen Admin</h1>
+                <p style="color: #474848; font-size: 0.9rem; margin-top: 5px;">Project Tracking Alert</p>
+            </div>
+            <h2 style="color: #c53030; text-align: center; margin-bottom: 15px;">Projects Automatically Flipped to Pending</h2>
+            <p style="color: #474848; font-size: 1rem; line-height: 1.6;">
+                The following ${flippedProjects.length} project(s) were scheduled to commence but were not started by their planned date/time. They have been automatically flipped to <strong>PENDING</strong>:
+            </p>
+            <ul style="padding-left: 20px; color: #2d3748; line-height: 1.5; font-size: 0.95rem;">
+                ${listHtml}
+            </ul>
+            <div style="text-align: center; margin: 25px 0;">
+                <a href="${adminProjectsUrl}" style="background-color: #049f82; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                    View Admin Projects Tab
+                </a>
+            </div>
+            <hr style="border: 0; border-top: 1px solid #ddfdf7; margin: 30px 0;" />
+            <p style="color: #718096; font-size: 0.75rem; text-align: center; margin: 0;">
+                © 2026 SwiphtGreen Operations
+            </p>
+        </div>
+    `;
+
+    return sendEmail({
+        to: adminEmail,
+        subject: `[ATTENTION] ${flippedProjects.length} Project(s) Auto-Flipped to Pending`,
+        htmlContent
+    });
+}
+
 module.exports = {
     sendOtpEmail,
     sendQuoteEmail,
@@ -1594,5 +1695,8 @@ module.exports = {
     sendInvestorPayoutEmail,
     sendGiftPowerConfirmationEmail,
     sendGiftPowerInternalNotificationEmail,
-    sendAdminDigestEmail
+    sendAdminDigestEmail,
+    sendProjectPendingCustomerEmail,
+    sendProjectsFlippedAdminEmail,
+    formatLagosDateTime
 };
