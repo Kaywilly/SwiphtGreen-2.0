@@ -3305,6 +3305,36 @@ app.get('/api/admin/projects', requireAuth, async (req, res) => {
         const projectDocs = await dbHelper.getCollection('projects');
         const projects = projectDocs.map(({ id, data }) => ({ id, ...data }));
 
+        // Auto-sync any projects awaiting RSVP that have a calendar event
+        for (const proj of projects) {
+            if (proj.calendarRsvpStatus === 'needsAction' && proj.calendarEventId) {
+                try {
+                    const event = await getCalendarEvent(proj.calendarEventId);
+                    if (event && event.attendees) {
+                        const email = (proj.customerEmail || '').toLowerCase().trim();
+                        const att = event.attendees.find(a => (a.email || '').toLowerCase().trim() === email);
+                        if (att && att.responseStatus && att.responseStatus !== 'needsAction') {
+                            proj.calendarRsvpStatus = att.responseStatus;
+                            await dbHelper.updateDoc('projects', proj.id, {
+                                calendarRsvpStatus: att.responseStatus,
+                                updatedAt: new Date().toISOString()
+                            });
+                            if (att.responseStatus === 'accepted') {
+                                await logAdminEvent({
+                                    type: 'project_rsvp_accepted',
+                                    refId: proj.id,
+                                    summary: `Customer ${email} confirmed installation RSVP ('accepted') for project #${proj.id}.`,
+                                    severity: 'info'
+                                });
+                            }
+                        }
+                    }
+                } catch (calSyncErr) {
+                    // Non-fatal calendar sync
+                }
+            }
+        }
+
         // Sort descending by plannedStartAt or createdAt
         projects.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
@@ -3524,6 +3554,69 @@ app.post('/api/admin/projects/:id/calendar-invite', requireAuth, async (req, res
     } catch (err) {
         console.error('[Admin] Error dispatching calendar invite for project:', err);
         return res.status(500).json({ error: 'Internal server error while creating calendar invitation.' });
+    }
+});
+
+/**
+ * @route POST /api/admin/projects/:id/sync-rsvp
+ * @description Force-syncs Google Calendar attendee response status for a single project.
+ * @access Private (Staff Roles: ADMIN, SURVEYOR, SALES)
+ */
+app.post('/api/admin/projects/:id/sync-rsvp', requireAuth, async (req, res) => {
+    const role = req.user.role;
+    if (!['ADMIN', 'SURVEYOR', 'SALES'].includes(role)) {
+        return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
+    }
+
+    const { id } = req.params;
+
+    try {
+        const projDoc = await dbHelper.getDoc('projects', id);
+        if (!projDoc.exists) {
+            return res.status(404).json({ error: 'Project not found.' });
+        }
+
+        const project = projDoc.data();
+        if (!project.calendarEventId) {
+            return res.status(400).json({ error: 'This project has not been added to Google Calendar yet.' });
+        }
+
+        const event = await getCalendarEvent(project.calendarEventId);
+        if (!event) {
+            return res.status(404).json({ error: 'Calendar event could not be retrieved from Google Calendar.' });
+        }
+
+        const email = (project.customerEmail || '').toLowerCase().trim();
+        const attendee = (event.attendees || []).find(a => (a.email || '').toLowerCase().trim() === email);
+        const rsvpStatus = attendee ? attendee.responseStatus : 'needsAction';
+
+        const updateData = {
+            calendarRsvpStatus: rsvpStatus,
+            calendarEventLink: event.htmlLink || project.calendarEventLink || null,
+            updatedAt: new Date().toISOString()
+        };
+
+        await dbHelper.updateDoc('projects', id, updateData);
+
+        if (rsvpStatus === 'accepted' && project.calendarRsvpStatus !== 'accepted') {
+            await logAdminEvent({
+                type: 'project_rsvp_accepted',
+                refId: id,
+                summary: `Customer ${email} confirmed installation RSVP ('accepted') for project #${id}.`,
+                severity: 'info'
+            });
+        }
+
+        return res.json({
+            success: true,
+            message: `Calendar RSVP status synced: ${rsvpStatus}`,
+            calendarRsvpStatus: rsvpStatus,
+            calendarEventLink: updateData.calendarEventLink
+        });
+
+    } catch (err) {
+        console.error('[Admin] Error syncing calendar RSVP for project:', err);
+        return res.status(500).json({ error: 'Failed to sync calendar RSVP status.' });
     }
 });
 

@@ -2735,6 +2735,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             <i class="fas fa-calendar-plus"></i> ${project.calendarEventId ? 'Re-send Calendar Invite' : 'Add to Calendar'}
                         </button>
                     ` : ''}
+                    ${(project.calendarEventId && project.calendarRsvpStatus === 'needsAction') ? `
+                        <button class="btn btn-outline btn-project-sync-rsvp" data-id="${project.id}" title="Check if customer has accepted invitation" style="width: auto; padding: 0.35rem 0.65rem; font-size: 0.8rem; color: #b45309; border-color: #f59e0b; background: #fffbeb;">
+                            <i class="fas fa-sync-alt"></i> Check RSVP
+                        </button>
+                    ` : ''}
                     ${project.calendarEventLink ? `
                         <a href="${escapeHtml(project.calendarEventLink)}" target="_blank" class="btn btn-outline" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; text-decoration: none; color: var(--text-dark); display: inline-flex; align-items: center; gap: 4px;">
                             <i class="fas fa-external-link-alt"></i> View on Calendar
@@ -2768,6 +2773,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
                 const id = btn.getAttribute('data-id');
                 await sendProjectCalendarInvite(id);
+            });
+        });
+
+        container.querySelectorAll('.btn-project-sync-rsvp').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                const origHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Checking...`;
+                try {
+                    const res = await adminFetch(`/api/admin/projects/${id}/sync-rsvp`, { method: 'POST' });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Failed to sync RSVP.');
+                    await loadAdminProjectsList();
+                    alert(`Google Calendar RSVP status: ${data.calendarRsvpStatus}`);
+                } catch (err) {
+                    alert('Error checking RSVP: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
             });
         });
 
@@ -5250,6 +5277,22 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderAdminProjectsList(state.loadedProjects, activeProjectFilter);
                 });
             });
+
+            // Refresh & Sync Calendar button
+            const btnRefreshProjects = document.getElementById('btn-refresh-projects');
+            if (btnRefreshProjects) {
+                btnRefreshProjects.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    btnRefreshProjects.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Syncing...`;
+                    btnRefreshProjects.disabled = true;
+                    try {
+                        await loadAdminProjectsList();
+                    } finally {
+                        btnRefreshProjects.innerHTML = `<i class="fas fa-sync-alt"></i> Refresh & Sync Calendar`;
+                        btnRefreshProjects.disabled = false;
+                    }
+                });
+            }
 
             // Project status modal listeners
             const btnCancelProjStatus = document.getElementById('btn-cancel-project-status');

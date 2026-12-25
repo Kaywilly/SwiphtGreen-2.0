@@ -1069,13 +1069,18 @@
                 </div>
 
                 <div id="admin-projects-view" style="display: none;">
-                    <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                        <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-dark);">Filter Status:</span>
-                        <button class="project-filter-chip active" data-status="ALL" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">All (<span id="proj-count-all">0</span>)</button>
-                        <button class="project-filter-chip" data-status="PENDING" id="chip-filter-pending" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid #f87171; background: #fee2e2; color: #b91c1c; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Pending (<span id="proj-count-pending">0</span>)</button>
-                        <button class="project-filter-chip" data-status="SCHEDULED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Scheduled (<span id="proj-count-scheduled">0</span>)</button>
-                        <button class="project-filter-chip" data-status="IN_PROGRESS" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">In Progress (<span id="proj-count-in-progress">0</span>)</button>
-                        <button class="project-filter-chip" data-status="COMPLETED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Completed (<span id="proj-count-completed">0</span>)</button>
+                    <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                            <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-dark);">Filter Status:</span>
+                            <button class="project-filter-chip active" data-status="ALL" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">All (<span id="proj-count-all">0</span>)</button>
+                            <button class="project-filter-chip" data-status="PENDING" id="chip-filter-pending" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid #f87171; background: #fee2e2; color: #b91c1c; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Pending (<span id="proj-count-pending">0</span>)</button>
+                            <button class="project-filter-chip" data-status="SCHEDULED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Scheduled (<span id="proj-count-scheduled">0</span>)</button>
+                            <button class="project-filter-chip" data-status="IN_PROGRESS" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">In Progress (<span id="proj-count-in-progress">0</span>)</button>
+                            <button class="project-filter-chip" data-status="COMPLETED" style="padding: 0.25rem 0.75rem; border-radius: 20px; border: 1px solid var(--border-color); background: #fff; font-size: 0.8rem; cursor: pointer;">Completed (<span id="proj-count-completed">0</span>)</button>
+                        </div>
+                        <button class="btn btn-outline" id="btn-refresh-projects" style="width: auto; padding: 0.25rem 0.75rem; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem;">
+                            <i class="fas fa-sync-alt"></i> Refresh & Sync Calendar
+                        </button>
                     </div>
                     <div id="admin-projects-list">
                         <!-- Loaded dynamically -->
