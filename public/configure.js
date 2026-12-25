@@ -4012,7 +4012,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     <i class="fas fa-file-invoice-dollar"></i> Edit & Send Invoice
                 </button>
             `;
-            if (cfg.status === 'INVOICED' && state.currentUser && state.currentUser.role === 'ADMIN') {
+            const canIssueReceipt = state.currentUser && state.currentUser.role === 'ADMIN' && (
+                cfg.status === 'INVOICED' || 
+                ((cfg.isDeal || cfg.dealId) && cfg.status !== 'RECEIPT_ISSUED')
+            );
+
+            if (canIssueReceipt) {
                 actionButtons += `
                     <button type="button" class="btn btn-primary btn-issue-receipt" data-id="${escapeHtml(configId)}">
                         <i class="fas fa-receipt"></i> Issue Receipt

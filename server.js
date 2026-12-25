@@ -2047,8 +2047,9 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
         if (!snap.exists) return res.status(404).json({ error: 'Configuration not found.' });
 
         const currentRecord = snap.data();
-        if (currentRecord.status !== 'INVOICED') {
-            return res.status(400).json({ error: 'Configuration must be INVOICED before issuing receipt.' });
+        const isPrePricedDeal = Boolean(currentRecord.isDeal || currentRecord.dealId);
+        if (currentRecord.status !== 'INVOICED' && !isPrePricedDeal) {
+            return res.status(400).json({ error: 'Configuration must be INVOICED before issuing receipt, unless it is a pre-priced Solar Deal.' });
         }
 
         // Parse commencement date & time to Lagos WAT ISO
