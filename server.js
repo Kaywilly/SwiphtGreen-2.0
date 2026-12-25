@@ -2149,7 +2149,9 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
                     calendarEventLink = calRes.htmlLink || null;
                     await dbHelper.updateDoc('projects', projectId, {
                         calendarEventId,
-                        calendarEventLink
+                        calendarEventLink,
+                        calendarRsvpStatus: 'needsAction',
+                        calendarInviteSentAt: nowIso
                     });
                 }
             } catch (calErr) {
@@ -3093,9 +3095,8 @@ app.post('/api/cron/rsvp-sync', async (req, res) => {
         let projectRemindersSent = 0;
 
         try {
-            const awaitingProjects = await dbHelper.getCollection('projects', [
-                { field: 'calendarRsvpStatus', operator: '==', value: 'needsAction' }
-            ]);
+            const allProjects = await dbHelper.getCollection('projects');
+            const awaitingProjects = allProjects.filter(p => p.data && p.data.calendarEventId && p.data.calendarRsvpStatus !== 'accepted' && p.data.calendarRsvpStatus !== 'declined');
 
             for (const pDoc of awaitingProjects) {
                 const projId = pDoc.id;
@@ -3307,19 +3308,22 @@ app.get('/api/admin/projects', requireAuth, async (req, res) => {
 
         // Auto-sync any projects awaiting RSVP that have a calendar event
         for (const proj of projects) {
-            if (proj.calendarRsvpStatus === 'needsAction' && proj.calendarEventId) {
+            const isUnconfirmed = proj.calendarRsvpStatus !== 'accepted' && proj.calendarRsvpStatus !== 'declined';
+            if (proj.calendarEventId && isUnconfirmed) {
                 try {
                     const event = await getCalendarEvent(proj.calendarEventId);
                     if (event && event.attendees) {
                         const email = (proj.customerEmail || '').toLowerCase().trim();
                         const att = event.attendees.find(a => (a.email || '').toLowerCase().trim() === email);
-                        if (att && att.responseStatus && att.responseStatus !== 'needsAction') {
-                            proj.calendarRsvpStatus = att.responseStatus;
+                        const rsvpStatus = att ? att.responseStatus : 'needsAction';
+                        if (rsvpStatus && rsvpStatus !== proj.calendarRsvpStatus) {
+                            proj.calendarRsvpStatus = rsvpStatus;
                             await dbHelper.updateDoc('projects', proj.id, {
-                                calendarRsvpStatus: att.responseStatus,
+                                calendarRsvpStatus: rsvpStatus,
+                                calendarEventLink: event.htmlLink || proj.calendarEventLink || null,
                                 updatedAt: new Date().toISOString()
                             });
-                            if (att.responseStatus === 'accepted') {
+                            if (rsvpStatus === 'accepted') {
                                 await logAdminEvent({
                                     type: 'project_rsvp_accepted',
                                     refId: proj.id,
