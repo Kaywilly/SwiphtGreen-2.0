@@ -3066,7 +3066,14 @@ app.post('/api/cron/projects-overdue-check', async (req, res) => {
     const cronSecret = req.headers['x-cron-secret'];
     const expectedSecret = process.env.CRON_SECRET;
 
-    if (!expectedSecret || !cronSecret || cronSecret !== expectedSecret) {
+    if (!expectedSecret || !cronSecret) {
+        return res.status(401).json({ error: 'Unauthorized. Shared cron secret is missing or invalid.' });
+    }
+
+    const secretBuf = Buffer.from(String(cronSecret));
+    const expectedBuf = Buffer.from(String(expectedSecret));
+
+    if (secretBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(secretBuf, expectedBuf)) {
         return res.status(401).json({ error: 'Unauthorized. Shared cron secret is missing or invalid.' });
     }
 
@@ -3094,10 +3101,14 @@ app.get('/api/admin/projects', requireAuth, async (req, res) => {
         return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
     }
 
+    // Non-fatal hook: run overdue check, but do not fail the request if sweep encounters an error
     try {
-        // Fast, idempotent flip check
         await flipOverduePending(new Date());
+    } catch (sweepErr) {
+        console.error('[Admin] Non-fatal error during pre-fetch overdue projects sweep:', sweepErr);
+    }
 
+    try {
         const projectDocs = await dbHelper.getCollection('projects');
         const projects = projectDocs.map(({ id, data }) => ({ id, ...data }));
 
@@ -3117,10 +3128,14 @@ app.get('/api/admin/projects', requireAuth, async (req, res) => {
  * @access Private
  */
 app.get('/api/projects/mine', requireAuth, async (req, res) => {
+    // Non-fatal hook: run overdue check, but do not fail customer request if sweep encounters an error
     try {
-        // Fast, idempotent flip check
         await flipOverduePending(new Date());
+    } catch (sweepErr) {
+        console.error('[Projects] Non-fatal error during customer pre-fetch overdue projects sweep:', sweepErr);
+    }
 
+    try {
         const projectDocs = await dbHelper.getCollection('projects', [
             { field: 'customerEmail', operator: '==', value: req.user.email }
         ]);
@@ -3162,6 +3177,7 @@ app.post('/api/admin/projects/:id/status', requireAuth, async (req, res) => {
 
         const project = projDoc.data();
         const updateData = { updatedAt: new Date().toISOString() };
+        const isExitingPending = project.status === 'PENDING' && status && status !== 'PENDING';
 
         // Validation: Setting a project to SCHEDULED requires a plannedStartAt in the future
         if (status === 'SCHEDULED') {
@@ -3179,10 +3195,24 @@ app.post('/api/admin/projects/:id/status', requireAuth, async (req, res) => {
             updateData.status = 'SCHEDULED';
             updateData.pendingReason = null;
             updateData.autoPendingAt = null;
+            updateData.statusEmailSent = false;
+            updateData.adminEmailSent = false;
         } else if (status === 'IN_PROGRESS') {
             updateData.status = 'IN_PROGRESS';
             updateData.pendingReason = null;
             updateData.autoPendingAt = null;
+            updateData.statusEmailSent = false;
+            updateData.adminEmailSent = false;
+            if (plannedStartAt) {
+                updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
+            }
+        } else if (status === 'COMPLETED') {
+            updateData.status = 'COMPLETED';
+            updateData.pendingReason = null;
+            updateData.autoPendingAt = null;
+            updateData.statusEmailSent = false;
+            updateData.adminEmailSent = false;
+            updateData.completedAt = new Date().toISOString();
             if (plannedStartAt) {
                 updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
             }
@@ -3196,6 +3226,12 @@ app.post('/api/admin/projects/:id/status', requireAuth, async (req, res) => {
             }
         } else if (status) {
             updateData.status = status;
+            if (isExitingPending) {
+                updateData.pendingReason = null;
+                updateData.autoPendingAt = null;
+                updateData.statusEmailSent = false;
+                updateData.adminEmailSent = false;
+            }
             if (plannedStartAt) {
                 updateData.plannedStartAt = new Date(plannedStartAt).toISOString();
             }

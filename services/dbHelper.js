@@ -61,8 +61,94 @@ function createDbHelper({ db, mockStore, isDevMock, isCloudRun, persistMockStore
             if (operator === '==') {
                 return fieldValue === value;
             }
+            if (operator === '<=') {
+                return fieldValue !== null && fieldValue !== undefined && fieldValue <= value;
+            }
+            if (operator === '<') {
+                return fieldValue !== null && fieldValue !== undefined && fieldValue < value;
+            }
+            if (operator === '>=') {
+                return fieldValue !== null && fieldValue !== undefined && fieldValue >= value;
+            }
+            if (operator === '>') {
+                return fieldValue !== null && fieldValue !== undefined && fieldValue > value;
+            }
             throw new Error(`Unsupported mock query operator: ${operator}`);
         });
+    }
+
+    let mockTxQueue = Promise.resolve();
+    let simulateRetryNext = false;
+
+    function executeMockTransaction(updateFunction) {
+        const run = async () => {
+            if (simulateRetryNext) {
+                simulateRetryNext = false;
+                const abortTx = {
+                    async getDoc(collection, docId) {
+                        const docs = collectionStore(collection);
+                        const doc = docs[docId];
+                        if (!doc) return { exists: false, data: () => null, id: docId };
+                        return { exists: true, data: () => JSON.parse(JSON.stringify(doc)), id: docId };
+                    },
+                    updateDoc() {},
+                    setDoc() {}
+                };
+                try {
+                    await updateFunction(abortTx);
+                } catch (e) {
+                    // Ignore error from aborted attempt
+                }
+            }
+
+            const stagedUpdates = [];
+
+            const tx = {
+                async getDoc(collection, docId) {
+                    const docs = collectionStore(collection);
+                    const doc = docs[docId];
+                    if (!doc) {
+                        return { exists: false, data: () => null, id: docId };
+                    }
+                    const clonedData = JSON.parse(JSON.stringify(doc));
+                    return {
+                        exists: true,
+                        data: () => JSON.parse(JSON.stringify(clonedData)),
+                        id: docId
+                    };
+                },
+                updateDoc(collection, docId, data) {
+                    stagedUpdates.push({ type: 'update', collection, docId, data: JSON.parse(JSON.stringify(data)) });
+                },
+                setDoc(collection, docId, data) {
+                    stagedUpdates.push({ type: 'set', collection, docId, data: JSON.parse(JSON.stringify(data)) });
+                }
+            };
+
+            const result = await updateFunction(tx);
+
+            // Commit staged updates on success
+            for (const item of stagedUpdates) {
+                const store = collectionStore(item.collection);
+                if (item.type === 'update') {
+                    if (store[item.docId]) {
+                        applyUpdates(store[item.docId], item.data);
+                    }
+                } else if (item.type === 'set') {
+                    store[item.docId] = item.data;
+                }
+            }
+
+            if (stagedUpdates.length > 0) {
+                persist();
+            }
+
+            return result;
+        };
+
+        const currentTx = mockTxQueue.then(run, run);
+        mockTxQueue = currentTx.catch(() => {});
+        return currentTx;
     }
 
     return {
@@ -121,19 +207,39 @@ function createDbHelper({ db, mockStore, isDevMock, isCloudRun, persistMockStore
             return true;
         },
 
-        async getCollection(collection, filters = []) {
+        async getCollection(collection, filters = [], orderBy = null) {
             if (!isDevMock) {
                 let query = db.collection(collection);
                 for (const { field, operator, value } of filters) {
                     query = query.where(field, operator, value);
                 }
+                if (orderBy && orderBy.field) {
+                    query = query.orderBy(orderBy.field, orderBy.direction || 'asc');
+                }
                 const snapshot = await query.get();
                 return snapshot.docs.map(doc => ({ id: doc.id, data: doc.data() }));
             }
 
-            return Object.entries(collectionStore(collection))
+            let results = Object.entries(collectionStore(collection))
                 .filter(([, data]) => matchesFilters(data, filters))
                 .map(([id, data]) => ({ id, data }));
+
+            if (orderBy && orderBy.field) {
+                const { field, direction = 'asc' } = orderBy;
+                results.sort((a, b) => {
+                    const valA = a.data[field];
+                    const valB = b.data[field];
+                    if (valA === valB) return 0;
+                    if (valA === null || valA === undefined) return 1;
+                    if (valB === null || valB === undefined) return -1;
+                    if (direction === 'desc') {
+                        return valA > valB ? -1 : 1;
+                    }
+                    return valA < valB ? -1 : 1;
+                });
+            }
+
+            return results;
         },
 
         async addDoc(collection, data) {
@@ -219,6 +325,39 @@ function createDbHelper({ db, mockStore, isDevMock, isCloudRun, persistMockStore
                 current.totalHits = Math.max(0, Number(current.totalHits || 0) - 1);
                 persist();
             }
+        },
+
+        async runTransaction(updateFunction) {
+            if (!isDevMock) {
+                return db.runTransaction(async (transaction) => {
+                    const tx = {
+                        async getDoc(collection, docId) {
+                            const ref = db.collection(collection).doc(docId);
+                            const snapshot = await transaction.get(ref);
+                            return {
+                                exists: snapshot.exists,
+                                data: () => (snapshot.exists ? snapshot.data() : null),
+                                id: snapshot.id
+                            };
+                        },
+                        updateDoc(collection, docId, data) {
+                            const ref = db.collection(collection).doc(docId);
+                            transaction.update(ref, data);
+                        },
+                        setDoc(collection, docId, data, options = {}) {
+                            const ref = db.collection(collection).doc(docId);
+                            transaction.set(ref, data, options);
+                        }
+                    };
+                    return updateFunction(tx);
+                });
+            }
+
+            return executeMockTransaction(updateFunction);
+        },
+
+        simulateTransactionRetryOnce() {
+            simulateRetryNext = true;
         }
     };
 }

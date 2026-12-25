@@ -15,11 +15,18 @@ console.log(`Database Mode:  ${isMock ? 'MOCK STORE' : 'FIRESTORE'}`);
 /**
  * Converts a commencement date string into an ISO UTC timestamp representing 23:59 Lagos time (UTC+1).
  * 23:59 WAT = 22:59 UTC.
+ * Safely handles blank, missing, non-string, or malformed values by logging a warning and returning null.
  */
 function convertCommencementDateToLagosIso(dateStr) {
-    if (!dateStr) return null;
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return null;
+    if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+        return null;
+    }
+    const trimmed = dateStr.trim();
+    const d = new Date(trimmed);
+    if (isNaN(d.getTime())) {
+        console.log(`[Backfill] Warning: Malformed or unparseable commencement date '${dateStr}'. Setting plannedStartAt to null.`);
+        return null;
+    }
 
     // Build UTC date string for 22:59:00.000Z
     const y = d.getFullYear();
@@ -44,10 +51,18 @@ async function runBackfill() {
         for (const doc of configsSnap.docs) {
             const config = doc.data();
             const configId = doc.id;
+            const deterministicProjectId = `proj_${configId}`;
 
-            // Check if project already exists for this config
-            const existingProjects = await db.collection('projects').where('configId', '==', configId).limit(1).get();
-            if (!existingProjects.empty) {
+            // Check if project already exists for this config (deterministic doc ID or query)
+            const docRef = db.collection('projects').doc(deterministicProjectId);
+            const existingDoc = await docRef.get();
+            if (existingDoc.exists) {
+                console.log(`[Skip] Project already exists for config #${configId} (${deterministicProjectId})`);
+                continue;
+            }
+
+            const existingQuery = await db.collection('projects').where('configId', '==', configId).limit(1).get();
+            if (!existingQuery.empty) {
                 console.log(`[Skip] Project already exists for config #${configId}`);
                 continue;
             }
@@ -67,6 +82,7 @@ async function runBackfill() {
             }
 
             const projectData = {
+                id: deterministicProjectId,
                 configId,
                 customerName: config.customerName || 'Valued Customer',
                 customerEmail: config.customerEmail || '',
@@ -93,7 +109,7 @@ async function runBackfill() {
             console.log(`[Plan] Create project for config #${configId}: Status=${status}, PlannedStartAt=${plannedStartAt || 'NONE'}, Reason=${pendingReason || 'N/A'}`);
 
             if (isApply) {
-                await db.collection('projects').add(projectData);
+                await docRef.set(projectData);
                 createdCount++;
             }
         }
@@ -117,6 +133,14 @@ async function runBackfill() {
 
         let createdCount = 0;
         for (const [configId, config] of configEntries) {
+            const deterministicProjectId = `proj_${configId}`;
+
+            // Check if project already exists in mock store
+            if (mockStore.projects[deterministicProjectId]) {
+                console.log(`[Skip] Project already exists in mock store for config #${configId} (${deterministicProjectId})`);
+                continue;
+            }
+
             const existing = Object.values(mockStore.projects).find(p => p.configId === configId);
             if (existing) {
                 console.log(`[Skip] Project already exists in mock store for config #${configId}`);
@@ -137,9 +161,8 @@ async function runBackfill() {
                 pendingReason = 'Imported: planned date already passed';
             }
 
-            const projectId = `proj_${configId}_${Date.now()}`;
             const projectData = {
-                id: projectId,
+                id: deterministicProjectId,
                 configId,
                 customerName: config.customerName || 'Valued Customer',
                 customerEmail: config.customerEmail || '',
@@ -166,7 +189,7 @@ async function runBackfill() {
             console.log(`[Plan] Create project for config #${configId}: Status=${status}, PlannedStartAt=${plannedStartAt || 'NONE'}, Reason=${pendingReason || 'N/A'}`);
 
             if (isApply) {
-                mockStore.projects[projectId] = projectData;
+                mockStore.projects[deterministicProjectId] = projectData;
                 createdCount++;
             }
         }
@@ -182,3 +205,7 @@ async function runBackfill() {
 runBackfill().catch(err => {
     console.error('Backfill failed:', err);
 });
+
+module.exports = {
+    convertCommencementDateToLagosIso
+};

@@ -2545,6 +2545,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let activeProjectFilter = 'ALL';
 
+    const parseWatDatetimeLocalToUtcIso = (datetimeLocalStr) => {
+        if (!datetimeLocalStr || typeof datetimeLocalStr !== 'string') return null;
+        const trimmed = datetimeLocalStr.trim();
+        const match = trimmed.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?$/);
+        if (!match) return null;
+        // Normalize YYYY-MM-DDTHH:mm to YYYY-MM-DDTHH:mm:00+01:00 (Africa/Lagos WAT = UTC+1, no DST)
+        const normalized = `${match[1]}:00+01:00`;
+        const date = new Date(normalized);
+        if (isNaN(date.getTime())) return null;
+        return date.toISOString();
+    };
+    if (typeof window !== 'undefined') {
+        window.parseWatDatetimeLocalToUtcIso = parseWatDatetimeLocalToUtcIso;
+    }
+
     const formatProjectWATDateTime = (isoString) => {
         if (!isoString) {
             return '<span style="background: #f1f5f9; color: #64748b; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">No date set</span>';
@@ -2711,6 +2726,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             <i class="fas fa-play"></i> Start (In Progress)
                         </button>
                     ` : ''}
+                    ${project.status === 'IN_PROGRESS' ? `
+                        <button class="btn btn-primary btn-mark-completed" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: #15803d; border-color: #15803d;">
+                            <i class="fas fa-check-circle"></i> Mark Completed
+                        </button>
+                    ` : ''}
                     <button class="btn btn-outline btn-edit-project-status" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                         <i class="fas fa-edit"></i> Edit Status / Time
                     </button>
@@ -2735,6 +2755,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const id = btn.getAttribute('data-id');
                 if (confirm('Are you sure you want to move this project directly to IN_PROGRESS?')) {
                     await updateProjectStatus(id, { status: 'IN_PROGRESS' });
+                }
+            });
+        });
+
+        container.querySelectorAll('.btn-mark-completed').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                if (confirm('Are you sure you want to mark this project as COMPLETED?')) {
+                    await updateProjectStatus(id, { status: 'COMPLETED' });
                 }
             });
         });
@@ -5165,13 +5195,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     let plannedStartAt = null;
                     if (dateVal) {
-                        // dateVal is YYYY-MM-DDTHH:mm
-                        const [dPart, tPart] = dateVal.split('T');
-                        const [y, m, d] = dPart.split('-');
-                        const [hr, min] = tPart.split(':');
-                        // Lagos is UTC+1 => subtract 1 hour to get UTC
-                        const utcMs = Date.UTC(parseInt(y), parseInt(m) - 1, parseInt(d), parseInt(hr) - 1, parseInt(min));
-                        plannedStartAt = new Date(utcMs).toISOString();
+                        plannedStartAt = parseWatDatetimeLocalToUtcIso(dateVal);
                     }
 
                     if (status === 'SCHEDULED') {
