@@ -1681,6 +1681,55 @@ async function sendProjectsFlippedAdminEmail(adminEmail, flippedProjects) {
     });
 }
 
+async function sendInstallationRSVPReminderEmail(email, details = {}) {
+    const { customerName, configName, startIsoString } = details;
+    const formattedDateTimeWAT = formatLagosDateTime(startIsoString);
+
+    const htmlContent = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb; color: #131313;">
+            <div style="text-align: center; border-bottom: 2px solid #049f82; padding-bottom: 15px; margin-bottom: 25px;">
+                <h1 style="color: #049f82; margin: 0;">SwiphtGreen</h1>
+                <p style="color: #474848; font-size: 0.9rem; margin: 5px 0 0 0;">Solar Installation Kickoff — Calendar Confirmation Required</p>
+            </div>
+
+            <p style="font-size: 1rem; line-height: 1.6; color: #474848;">
+                Dear ${escapeHtml(customerName || 'Valued Customer')},
+            </p>
+            <p style="font-size: 1rem; line-height: 1.6; color: #474848;">
+                This is a friendly reminder to confirm and block your calendar for your upcoming SwiphtGreen solar installation (<strong>${escapeHtml(configName || 'Solar Installation')}</strong>).
+            </p>
+
+            <div style="background-color: #ddfdf7; padding: 15px; border-radius: 8px; border-left: 4px solid #0afacd; margin: 25px 0;">
+                <p style="margin: 0 0 8px 0; font-size: 1rem; color: #131313;"><strong>Installation Kickoff:</strong></p>
+                <p style="margin: 0 0 6px 0; font-size: 0.95rem; color: #474848;">📅 <strong>Date & Time:</strong> ${formattedDateTimeWAT}</p>
+                <p style="margin: 0; font-size: 0.95rem; color: #474848;">📍 <strong>Location:</strong> Your Installation Site</p>
+            </div>
+
+            <div style="background-color: #fffbeb; border: 1.5px solid #f59e0b; padding: 15px; border-radius: 8px; margin: 25px 0;">
+                <p style="margin: 0 0 8px 0; font-size: 0.95rem; font-weight: 700; color: #92400e;">Action Required: Accept Calendar Invitation</p>
+                <p style="margin: 0; font-size: 0.9rem; color: #78350f; line-height: 1.5;">
+                    Please open the Google Calendar invitation sent to this email address and click <strong>'Yes'</strong> to accept the event. This confirms your site will be accessible and allows our engineering crew to lock in hardware dispatch.
+                </p>
+            </div>
+
+            <p style="font-size: 0.95rem; line-height: 1.6; color: #474848;">
+                If you need to reschedule or have any site preparation questions, please reach out to our team at <a href="mailto:swiphtgreen@gmail.com" style="color: #049f82;">swiphtgreen@gmail.com</a>.
+            </p>
+
+            <hr style="border: 0; border-top: 1px solid #ddfdf7; margin: 30px 0;" />
+            <p style="color: #718096; font-size: 0.75rem; text-align: center; margin: 0;">
+                © 2026 SwiphtGreen Operations. All rights reserved.
+            </p>
+        </div>
+    `;
+
+    return sendEmail({
+        to: email,
+        subject: `[Action Required] Confirm Solar Installation Date (${formattedDateTimeWAT})`,
+        htmlContent
+    });
+}
+
 module.exports = {
     sendOtpEmail,
     sendQuoteEmail,
@@ -1698,5 +1747,6 @@ module.exports = {
     sendAdminDigestEmail,
     sendProjectPendingCustomerEmail,
     sendProjectsFlippedAdminEmail,
+    sendInstallationRSVPReminderEmail,
     formatLagosDateTime
 };

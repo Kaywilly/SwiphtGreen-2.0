@@ -1107,9 +1107,14 @@
                             <label style="display: block; font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.25rem;">Pending Reason</label>
                             <input type="text" id="modal-pending-reason" class="form-input" placeholder="e.g. Awaiting customer confirmation" style="padding: 0.5rem 0.75rem;">
                         </div>
-                        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem;">
-                            <button type="button" class="btn" id="btn-cancel-project-status" style="width: auto; padding: 0.5rem 1rem; background: #e2e8f0; color: #475569;">Cancel</button>
-                            <button type="submit" class="btn btn-primary" id="btn-save-project-status" style="width: auto; padding: 0.5rem 1.25rem;">Save Changes</button>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap;">
+                            <button type="button" class="btn btn-outline" id="btn-project-add-calendar" style="width: auto; padding: 0.5rem 0.85rem; font-size: 0.8rem; color: #0369a1; border-color: #0284c7; background: #f0f9ff;">
+                                <i class="fas fa-calendar-plus"></i> Add to Calendar & Invite
+                            </button>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button" class="btn" id="btn-cancel-project-status" style="width: auto; padding: 0.5rem 1rem; background: #e2e8f0; color: #475569;">Cancel</button>
+                                <button type="submit" class="btn btn-primary" id="btn-save-project-status" style="width: auto; padding: 0.5rem 1.25rem;">Save Changes</button>
+                            </div>
                         </div>
                     </form>
                 </div>

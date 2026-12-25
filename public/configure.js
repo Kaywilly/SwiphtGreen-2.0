@@ -2676,6 +2676,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-left: 6px; text-transform: uppercase;">Automatic</span>`
                 : '';
 
+            let calendarBadge = '';
+            if (project.calendarEventId) {
+                if (project.calendarRsvpStatus === 'accepted') {
+                    calendarBadge = `<span style="background: #d1fae5; color: #15803d; border: 1px solid #34d399; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-calendar-check"></i> Calendar: Accepted</span>`;
+                } else if (project.calendarRsvpStatus === 'declined') {
+                    calendarBadge = `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-calendar-times"></i> Calendar: Declined</span>`;
+                } else {
+                    calendarBadge = `<span style="background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><i class="fas fa-clock"></i> Calendar: Awaiting RSVP</span>`;
+                }
+            }
+
             const reasonBlock = (project.status === 'PENDING' && project.pendingReason)
                 ? `<div style="margin-top: 0.5rem; font-size: 0.85rem; color: #b91c1c; background: #fff5f5; border: 1px solid #fed7d7; padding: 0.5rem 0.75rem; border-radius: 6px; line-height: 1.4;">
                     <strong>Reason:</strong> ${escapeHtml(project.pendingReason)}
@@ -2696,11 +2707,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             ${project.customerPhone ? `&bull; <i class="fas fa-phone"></i> ${escapeHtml(project.customerPhone)}` : ''}
                         </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                         <span style="background: ${statusInfo.bg}; color: ${statusInfo.color}; border: 1px solid ${statusInfo.border}; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700;">
                             ${statusInfo.label}
                         </span>
                         ${autoPendingBadge}
+                        ${calendarBadge}
                     </div>
                 </div>
 
@@ -2718,6 +2730,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${reasonBlock}
 
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap;">
+                    ${project.plannedStartAt ? `
+                        <button class="btn btn-outline btn-project-invite-calendar" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; color: #0369a1; border-color: #0284c7; background: #f0f9ff;">
+                            <i class="fas fa-calendar-plus"></i> ${project.calendarEventId ? 'Re-send Calendar Invite' : 'Add to Calendar'}
+                        </button>
+                    ` : ''}
+                    ${project.calendarEventLink ? `
+                        <a href="${escapeHtml(project.calendarEventLink)}" target="_blank" class="btn btn-outline" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; text-decoration: none; color: var(--text-dark); display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fas fa-external-link-alt"></i> View on Calendar
+                        </a>
+                    ` : ''}
                     ${project.status === 'PENDING' ? `
                         <button class="btn btn-primary btn-move-scheduled" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; background: #0284c7; border-color: #0284c7;">
                             <i class="fas fa-calendar-plus"></i> Schedule New Date
@@ -2738,6 +2760,15 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             container.appendChild(card);
+        });
+
+        // Attach Card Button Listeners
+        container.querySelectorAll('.btn-project-invite-calendar').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                await sendProjectCalendarInvite(id);
+            });
         });
 
         // Attach Card Button Listeners
@@ -2828,7 +2859,7 @@ document.addEventListener('DOMContentLoaded', () => {
         modal.style.display = 'flex';
     };
 
-    const updateProjectStatus = async (projectId, payload) => {
+    const updateProjectStatus = async (projectId, payload, reload = true) => {
         try {
             const response = await adminFetch(`/api/admin/projects/${projectId}/status`, {
                 method: 'POST',
@@ -2841,13 +2872,49 @@ document.addEventListener('DOMContentLoaded', () => {
                 throw new Error(data.error || 'Failed to update project.');
             }
 
-            alert(data.message || 'Project updated successfully.');
+            if (reload) {
+                alert(data.message || 'Project updated successfully.');
+                const modal = document.getElementById('project-status-modal');
+                if (modal) modal.style.display = 'none';
+                await loadAdminProjectsList();
+            }
+        } catch (err) {
+            alert('Error: ' + err.message);
+            throw err;
+        }
+    };
+
+    const sendProjectCalendarInvite = async (projectId) => {
+        const btn = document.querySelector(`.btn-project-invite-calendar[data-id="${projectId}"]`) || document.getElementById('btn-project-add-calendar');
+        const origHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Adding to Calendar...`;
+        }
+
+        try {
+            const response = await adminFetch(`/api/admin/projects/${projectId}/calendar-invite`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Failed to dispatch calendar invitation.');
+            }
+
+            alert(data.message || 'Kickoff event added to Google Calendar and invite dispatched to customer!');
             const modal = document.getElementById('project-status-modal');
             if (modal) modal.style.display = 'none';
 
             await loadAdminProjectsList();
         } catch (err) {
-            alert('Error: ' + err.message);
+            alert('Calendar Invitation Error: ' + err.message);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
         }
     };
 
@@ -5190,6 +5257,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnCancelProjStatus.addEventListener('click', (e) => {
                     e.preventDefault();
                     document.getElementById('project-status-modal').style.display = 'none';
+                });
+            }
+
+            const btnModalAddCalendar = document.getElementById('btn-project-add-calendar');
+            if (btnModalAddCalendar) {
+                btnModalAddCalendar.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const projectId = document.getElementById('modal-project-id').value;
+                    if (!projectId) return;
+
+                    const status = document.getElementById('modal-project-status').value;
+                    const dateVal = document.getElementById('modal-planned-start-at').value;
+                    const note = document.getElementById('modal-pending-reason').value;
+
+                    let plannedStartAt = null;
+                    if (dateVal) {
+                        plannedStartAt = parseWatDatetimeLocalToUtcIso(dateVal);
+                    }
+
+                    if (status === 'SCHEDULED' && (!plannedStartAt || new Date(plannedStartAt) <= new Date())) {
+                        alert('Setting a project to SCHEDULED requires a planned date and time in the future.');
+                        return;
+                    }
+
+                    if (status || plannedStartAt) {
+                        try {
+                            await updateProjectStatus(projectId, { status, plannedStartAt, note }, false);
+                        } catch (err) {
+                            return;
+                        }
+                    }
+
+                    await sendProjectCalendarInvite(projectId);
                 });
             }
 

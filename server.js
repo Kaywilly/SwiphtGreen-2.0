@@ -17,7 +17,7 @@ const { createDbHelper, FirestoreRateLimitStore, loadMockStore, resolveDbMode } 
 const { calculateSystemPackage, getPowerProfile } = require('./utils/solarSizingEngine');
 const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus, getDeals } = require('./services/sheetsService');
 const { getUsdToNgnRate } = require('./services/currencyService');
-const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail } = require('./services/emailService');
+const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail, sendInstallationRSVPReminderEmail } = require('./services/emailService');
 const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent, createInstallationKickoffEvent } = require('./services/calendarService');
 const { createEventLogService } = require('./services/eventLogService');
 const { initProjectService, flipOverduePending } = require('./services/projectService');
@@ -3087,12 +3087,112 @@ app.post('/api/cron/rsvp-sync', async (req, res) => {
             }
         }
 
+        // --- Sync Installation Kickoff RSVPs for Projects ---
+        let projectRsvpChecked = 0;
+        let projectRsvpConfirmed = 0;
+        let projectRemindersSent = 0;
+
+        try {
+            const awaitingProjects = await dbHelper.getCollection('projects', [
+                { field: 'calendarRsvpStatus', operator: '==', value: 'needsAction' }
+            ]);
+
+            for (const pDoc of awaitingProjects) {
+                const projId = pDoc.id;
+                const proj = pDoc.data;
+                if (!proj.calendarEventId) continue;
+                projectRsvpChecked++;
+
+                try {
+                    const event = await getCalendarEvent(proj.calendarEventId);
+                    if (!event) continue;
+
+                    const customerEmail = (proj.customerEmail || '').toLowerCase().trim();
+                    const attendee = (event.attendees || []).find(a => (a.email || '').toLowerCase().trim() === customerEmail);
+                    const rsvpStatus = attendee ? attendee.responseStatus : 'needsAction';
+
+                    if (rsvpStatus === 'accepted') {
+                        await dbHelper.updateDoc('projects', projId, {
+                            calendarRsvpStatus: 'accepted',
+                            calendarEventLink: event.htmlLink || proj.calendarEventLink || null,
+                            updatedAt: now.toISOString()
+                        });
+                        projectRsvpConfirmed++;
+
+                        await logAdminEvent({
+                            type: 'project_rsvp_accepted',
+                            refId: projId,
+                            summary: `Customer ${customerEmail} confirmed installation RSVP ('accepted') for project #${projId} (${proj.configName || 'Solar System'}).`,
+                            severity: 'info'
+                        });
+                        console.log(`[RsvpSync] Confirmed installation RSVP accepted for project ${projId} (${customerEmail})`);
+                    } else if (rsvpStatus === 'declined') {
+                        await dbHelper.updateDoc('projects', projId, {
+                            calendarRsvpStatus: 'declined',
+                            updatedAt: now.toISOString()
+                        });
+                        await logAdminEvent({
+                            type: 'project_rsvp_declined',
+                            refId: projId,
+                            summary: `Customer ${customerEmail} DECLINED installation calendar invite for project #${projId}. Staff follow-up needed.`,
+                            severity: 'attention'
+                        });
+                    } else {
+                        // Still needs action - check if planned start has already passed
+                        const startDate = new Date(proj.plannedStartAt);
+                        if (startDate < now) continue;
+
+                        const reminderCount = proj.calendarReminderCount || 0;
+                        if (reminderCount < 3) {
+                            const lastSent = proj.lastCalendarReminderSentAt ? new Date(proj.lastCalendarReminderSentAt) : new Date(proj.calendarInviteSentAt || proj.createdAt || 0);
+                            const msSinceLast = now.getTime() - lastSent.getTime();
+                            const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+                            if (msSinceLast >= ONE_DAY_MS) {
+                                try {
+                                    await sendInstallationRSVPReminderEmail(customerEmail, {
+                                        customerName: proj.customerName,
+                                        configName: proj.configName,
+                                        startIsoString: proj.plannedStartAt,
+                                        reminderNumber: reminderCount + 1
+                                    });
+                                    projectRemindersSent++;
+
+                                    await dbHelper.updateDoc('projects', projId, {
+                                        lastCalendarReminderSentAt: now.toISOString(),
+                                        calendarReminderCount: reminderCount + 1,
+                                        calendarRsvpStatus: rsvpStatus,
+                                        updatedAt: now.toISOString()
+                                    });
+
+                                    console.log(`[RsvpSync] Dispatched installation RSVP reminder #${reminderCount + 1} to ${customerEmail} for project ${projId}`);
+                                } catch (emailErr) {
+                                    console.error(`[RsvpSync] Failed to send installation reminder email to ${customerEmail}:`, emailErr);
+                                }
+                            }
+                        }
+                    }
+                } catch (pErr) {
+                    console.error(`[RsvpSync] Error checking calendar event for project ${projId}:`, pErr);
+                }
+            }
+        } catch (projSyncErr) {
+            console.error('[RsvpSync] Error querying projects awaiting calendar RSVP:', projSyncErr);
+        }
+
         return res.json({
             success: true,
             message: 'RSVP sync completed.',
-            checkedCount,
-            confirmedCount,
-            remindersSent
+            surveys: {
+                checkedCount,
+                confirmedCount,
+                remindersSent
+            },
+            projects: {
+                projectRsvpChecked,
+                projectRsvpConfirmed,
+                projectRemindersSent
+            }
         });
     } catch (err) {
         console.error('[RsvpSync] Error executing RSVP sync cron:', err);
@@ -3350,6 +3450,80 @@ app.post('/api/admin/projects/:id/status', requireAuth, async (req, res) => {
     } catch (err) {
         console.error('[Admin] Error updating project status:', err);
         return res.status(500).json({ error: 'Failed to update project.' });
+    }
+});
+
+/**
+ * @route POST /api/admin/projects/:id/calendar-invite
+ * @description Generates a Google Calendar event for an installation kickoff and sends an invitation to the customer.
+ * @access Private (Staff Roles: ADMIN, SURVEYOR, SALES)
+ */
+app.post('/api/admin/projects/:id/calendar-invite', requireAuth, async (req, res) => {
+    const role = req.user.role;
+    if (!['ADMIN', 'SURVEYOR', 'SALES'].includes(role)) {
+        return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
+    }
+
+    const { id } = req.params;
+
+    try {
+        const projDoc = await dbHelper.getDoc('projects', id);
+        if (!projDoc.exists) {
+            return res.status(404).json({ error: 'Project not found.' });
+        }
+
+        const project = projDoc.data();
+        if (!project.plannedStartAt) {
+            return res.status(400).json({ error: 'Cannot send calendar invitation without a planned start date and time. Please set a schedule first.' });
+        }
+
+        if (!project.customerEmail) {
+            return res.status(400).json({ error: 'Project has no customer email address.' });
+        }
+
+        const calRes = await createInstallationKickoffEvent({
+            email: project.customerEmail,
+            customerName: project.customerName,
+            configName: project.configName,
+            startIso: project.plannedStartAt,
+            customerPhone: project.customerPhone
+        });
+
+        if (!calRes || !calRes.id) {
+            return res.status(500).json({
+                error: 'Failed to create Google Calendar event. Please ensure Google Calendar is authorized.'
+            });
+        }
+
+        const nowIso = new Date().toISOString();
+        const updateData = {
+            calendarEventId: calRes.id,
+            calendarEventLink: calRes.htmlLink || null,
+            calendarRsvpStatus: 'needsAction',
+            calendarInviteSentAt: nowIso,
+            calendarReminderCount: 0,
+            updatedAt: nowIso
+        };
+
+        await dbHelper.updateDoc('projects', id, updateData);
+
+        await logAdminEvent({
+            type: 'project_calendar_invited',
+            refId: id,
+            summary: `Dispatched Google Calendar installation kickoff invitation to ${project.customerEmail} for project #${id}.`,
+            severity: 'info'
+        });
+
+        return res.json({
+            success: true,
+            message: 'Installation kickoff event added to calendar and invitation sent to customer.',
+            calendarEventId: calRes.id,
+            calendarEventLink: calRes.htmlLink || null
+        });
+
+    } catch (err) {
+        console.error('[Admin] Error dispatching calendar invite for project:', err);
+        return res.status(500).json({ error: 'Internal server error while creating calendar invitation.' });
     }
 });
 
