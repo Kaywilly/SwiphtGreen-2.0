@@ -2759,7 +2759,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </button>
                     ` : ''}
                     ${project.configId ? `
-                        <button class="btn btn-outline btn-project-download-receipt" data-id="${project.id}" title="Download official PDF receipt" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; color: #15803d; border-color: #22c55e; background: #f0fdf4;">
+                        <button class="btn btn-project-download-receipt" data-id="${project.id}" title="Download official PDF receipt" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 700; color: #ffffff; background: #16a34a; border: 1px solid #15803d; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                             <i class="fas fa-file-pdf"></i> Download Receipt
                         </button>
                     ` : ''}
@@ -2780,25 +2780,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const origHtml = btn.innerHTML;
                 btn.disabled = true;
                 btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Downloading...`;
-
                 try {
-                    const res = await adminFetch(`/api/admin/projects/${id}/receipt-pdf`);
-                    if (!res.ok) {
-                        const errData = await res.json().catch(() => ({}));
-                        throw new Error(errData.error || 'Failed to download receipt PDF.');
-                    }
-
-                    const blob = await res.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `SwiphtGreen_Receipt_${id}.pdf`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    window.URL.revokeObjectURL(url);
-                } catch (err) {
-                    alert('Error downloading receipt: ' + err.message);
+                    await downloadProjectReceipt(id);
                 } finally {
                     btn.disabled = false;
                     btn.innerHTML = origHtml;
@@ -2947,6 +2930,28 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) {
             alert('Error: ' + err.message);
             throw err;
+        }
+    };
+
+    const downloadProjectReceipt = async (projectId) => {
+        try {
+            const res = await adminFetch(`/api/admin/projects/${projectId}/receipt-pdf`);
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || 'Failed to download receipt PDF.');
+            }
+
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SwiphtGreen_Receipt_${projectId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            alert('Error downloading receipt: ' + err.message);
         }
     };
 
@@ -4066,6 +4071,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }
 
+            if (cfg.status === 'RECEIPT_ISSUED') {
+                actionButtons += `
+                    <button type="button" class="btn btn-download-cfg-receipt" data-id="proj_${escapeHtml(configId)}" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; color: #ffffff; background: #16a34a; border: 1px solid #15803d; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fas fa-file-pdf"></i> Download Receipt
+                    </button>
+                `;
+            }
+
             if (cfg.invoiceEmailSent === false || cfg.receiptEmailSent === false) {
                 actionButtons += `
                     <button type="button" class="btn btn-secondary btn-resend-email" data-id="${escapeHtml(configId)}" style="color: #dc2626; border-color: #dc2626;">
@@ -4239,6 +4252,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     openReceiptModal(cfg.configId || cfg.id, cfg.customerEmail, cfg.pricing ? cfg.pricing.totalCapExNgn : 0);
                 } catch (err) {
                     alert('Could not load configuration: ' + err.message);
+                }
+            });
+        });
+
+        // Add event listeners to Download Receipt buttons
+        listContainer.querySelectorAll('.btn-download-cfg-receipt').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                const origHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Downloading...`;
+                try {
+                    await downloadProjectReceipt(id);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
                 }
             });
         });
@@ -5379,6 +5409,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     await sendProjectCalendarInvite(projectId);
+                });
+            }
+
+            const btnModalDownloadReceipt = document.getElementById('btn-modal-download-receipt');
+            if (btnModalDownloadReceipt) {
+                btnModalDownloadReceipt.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const projectId = document.getElementById('modal-project-id').value;
+                    if (!projectId) return;
+                    const origHtml = btnModalDownloadReceipt.innerHTML;
+                    btnModalDownloadReceipt.disabled = true;
+                    btnModalDownloadReceipt.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Downloading...`;
+                    try {
+                        await downloadProjectReceipt(projectId);
+                    } finally {
+                        btnModalDownloadReceipt.disabled = false;
+                        btnModalDownloadReceipt.innerHTML = origHtml;
+                    }
                 });
             }
 
