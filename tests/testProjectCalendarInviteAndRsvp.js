@@ -70,6 +70,33 @@ async function runCalendarRsvpTests() {
         });
     });
 
+    // Mock receipt-pdf endpoint
+    app.get('/api/admin/projects/:id/receipt-pdf', async (req, res) => {
+        const auth = req.headers.cookie;
+        if (!auth || !auth.includes('swipht_session=')) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+
+        const { id } = req.params;
+        const projDoc = await dbHelper.getDoc('projects', id);
+        if (!projDoc.exists) return res.status(404).json({ error: 'Project not found.' });
+
+        const project = projDoc.data();
+        if (!project.configId) return res.status(400).json({ error: 'No configId' });
+
+        const configDoc = await dbHelper.getDoc('user_configs', project.configId);
+        if (!configDoc.exists) return res.status(404).json({ error: 'Config not found.' });
+
+        const config = configDoc.data();
+        if (!config.receiptDetails) return res.status(404).json({ error: 'Receipt details not found.' });
+
+        const mockPdf = Buffer.from('%PDF-1.4 Mock Receipt Content');
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="SwiphtGreen_Receipt_${config.configId}.pdf"`);
+        res.setHeader('Content-Length', mockPdf.length);
+        return res.send(mockPdf);
+    });
+
     // Mock cron rsvp-sync endpoint
     app.post('/api/cron/rsvp-sync', async (req, res) => {
         const cronSecret = req.headers['x-cron-secret'];
@@ -213,6 +240,43 @@ async function runCalendarRsvpTests() {
         assert.strictEqual(simulatedRemindersSent.length, 1);
 
         console.log('✓ Passed: Reminder dispatched on 24h threshold and throttled on subsequent immediate runs.\n');
+
+        // 5. Test Download Receipt PDF endpoint
+        console.log('Test 5: Download Receipt PDF endpoint (auth and streaming verification)');
+        await dbHelper.setDoc('user_configs', 'cfg-receipt-1', {
+            configId: 'cfg-receipt-1',
+            customerEmail: 'udehmakua@gmail.com',
+            customerName: 'Favour Udeh',
+            receiptDetails: {
+                paymentDate: '2026-12-25',
+                amountPaid: 2800000,
+                commencementDate: '2026-12-29'
+            }
+        });
+        await dbHelper.setDoc('projects', 'proj-receipt-1', {
+            id: 'proj-receipt-1',
+            configId: 'cfg-receipt-1',
+            customerEmail: 'udehmakua@gmail.com',
+            customerName: 'Favour Udeh'
+        });
+
+        // Case A: Unauthenticated request rejected
+        try {
+            await axios.get(`${baseUrl}/api/admin/projects/proj-receipt-1/receipt-pdf`);
+            assert.fail('Should fail without session');
+        } catch (e) {
+            assert.strictEqual(e.response?.status, 401);
+        }
+
+        // Case B: Authenticated request returns PDF stream
+        const pdfRes = await axios.get(
+            `${baseUrl}/api/admin/projects/proj-receipt-1/receipt-pdf`,
+            { headers: { Cookie: 'swipht_session=admin_mock_token' }, responseType: 'arraybuffer' }
+        );
+        assert.strictEqual(pdfRes.status, 200);
+        assert.strictEqual(pdfRes.headers['content-type'], 'application/pdf');
+        assert.ok(pdfRes.data.length > 0);
+        console.log('✓ Passed: GET /api/admin/projects/:id/receipt-pdf secured and streams PDF.\n');
 
     } finally {
         server.close();

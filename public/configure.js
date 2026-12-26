@@ -2758,6 +2758,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             <i class="fas fa-check-circle"></i> Mark Completed
                         </button>
                     ` : ''}
+                    ${project.configId ? `
+                        <button class="btn btn-outline btn-project-download-receipt" data-id="${project.id}" title="Download official PDF receipt" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem; color: #15803d; border-color: #22c55e; background: #f0fdf4;">
+                            <i class="fas fa-file-pdf"></i> Download Receipt
+                        </button>
+                    ` : ''}
                     <button class="btn btn-outline btn-edit-project-status" data-id="${project.id}" style="width: auto; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                         <i class="fas fa-edit"></i> Edit Status / Time
                     </button>
@@ -2765,6 +2770,40 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
 
             container.appendChild(card);
+        });
+
+        // Attach Card Button Listeners
+        container.querySelectorAll('.btn-project-download-receipt').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.preventDefault();
+                const id = btn.getAttribute('data-id');
+                const origHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Downloading...`;
+
+                try {
+                    const res = await adminFetch(`/api/admin/projects/${id}/receipt-pdf`);
+                    if (!res.ok) {
+                        const errData = await res.json().catch(() => ({}));
+                        throw new Error(errData.error || 'Failed to download receipt PDF.');
+                    }
+
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `SwiphtGreen_Receipt_${id}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                } catch (err) {
+                    alert('Error downloading receipt: ' + err.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            });
         });
 
         // Attach Card Button Listeners

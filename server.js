@@ -17,7 +17,7 @@ const { createDbHelper, FirestoreRateLimitStore, loadMockStore, resolveDbMode } 
 const { calculateSystemPackage, getPowerProfile } = require('./utils/solarSizingEngine');
 const { getSheetsData, getAuthorizedUsers, getACClasses, getApplianceLoads, getRegistrations, getInvestmentPortals, getInvestmentBreakdowns, getPayouts, addRegistration, addPayout, updateRegistrationStatus, getDeals } = require('./services/sheetsService');
 const { getUsdToNgnRate } = require('./services/currencyService');
-const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail, sendInstallationRSVPReminderEmail } = require('./services/emailService');
+const { sendOtpEmail, sendQuoteEmail, sendBookingConfirmationEmail, sendRSVPReminderEmail, sendReceiptEmail, sendInvestorPledgeEmail, sendInvestorApprovalEmail, sendInvestorPayoutEmail, sendGiftPowerConfirmationEmail, sendGiftPowerInternalNotificationEmail, sendAdminDigestEmail, sendInstallationRSVPReminderEmail, generateReceiptPdf } = require('./services/emailService');
 const { getAvailableSlots, createSurveyEvent, getCalendarEvent, deleteCalendarEvent, createInstallationKickoffEvent } = require('./services/calendarService');
 const { createEventLogService } = require('./services/eventLogService');
 const { initProjectService, flipOverduePending } = require('./services/projectService');
@@ -3629,6 +3629,58 @@ app.post('/api/admin/projects/:id/sync-rsvp', requireAuth, async (req, res) => {
     } catch (err) {
         console.error('[Admin] Error syncing calendar RSVP for project:', err);
         return res.status(500).json({ error: 'Failed to sync calendar RSVP status.' });
+    }
+});
+
+/**
+ * @route GET /api/admin/projects/:id/receipt-pdf
+ * @description Generates and streams the exact official PDF receipt for a scheduled project.
+ * @access Private (Staff Roles: ADMIN, SURVEYOR, SALES)
+ */
+app.get('/api/admin/projects/:id/receipt-pdf', requireAuth, async (req, res) => {
+    const role = req.user.role;
+    if (!['ADMIN', 'SURVEYOR', 'SALES'].includes(role)) {
+        return res.status(403).json({ error: 'Access denied. Staff permissions are required.' });
+    }
+
+    const { id } = req.params;
+
+    try {
+        const projDoc = await dbHelper.getDoc('projects', id);
+        if (!projDoc.exists) {
+            return res.status(404).json({ error: 'Project not found.' });
+        }
+
+        const project = projDoc.data();
+        if (!project.configId) {
+            return res.status(400).json({ error: 'Project has no linked proposal configuration.' });
+        }
+
+        const configDoc = await dbHelper.getDoc('user_configs', project.configId);
+        if (!configDoc.exists) {
+            return res.status(404).json({ error: 'Linked configuration record not found.' });
+        }
+
+        const config = configDoc.data();
+        if (!config.receiptDetails) {
+            return res.status(404).json({ error: 'No official receipt details found for this project.' });
+        }
+
+        const customerName = config.customerName || project.customerName || 'Valued Customer';
+        const customerEmail = config.customerEmail || project.customerEmail || '';
+
+        const pdfBuffer = await generateReceiptPdf(config, customerName, customerEmail);
+
+        const filename = `SwiphtGreen_Receipt_${config.configId || project.configId}.pdf`;
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        res.setHeader('Content-Length', pdfBuffer.length);
+
+        return res.send(pdfBuffer);
+
+    } catch (err) {
+        console.error('[Admin] Failed to generate and stream receipt PDF:', err);
+        return res.status(500).json({ error: 'Failed to generate receipt PDF.' });
     }
 });
 
