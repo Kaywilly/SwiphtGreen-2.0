@@ -93,8 +93,10 @@ async function generateInvoicePdf(details, customerName, email) {
             const fontBold = fontsAvailable ? 'DejaVuSansBold' : 'Helvetica-Bold';
 
             // 1. SwiphtGreen Logo (Letterhead)
-            const logoPath = path.resolve(__dirname, '../public/Swipht Green Logo.png');
-            if (fs.existsSync(logoPath)) {
+            const primaryLogoPath = path.resolve(__dirname, '../public/swiphtgreen-logo.png');
+            const fallbackLogoPath = path.resolve(__dirname, '../Logos/Swipht Green Logo.png');
+            const logoPath = fs.existsSync(primaryLogoPath) ? primaryLogoPath : (fs.existsSync(fallbackLogoPath) ? fallbackLogoPath : null);
+            if (logoPath) {
                 // top-left positioning, reasonably sized (e.g., width: 120)
                 doc.image(logoPath, 50, 45, { width: 120 });
             } else {
@@ -144,10 +146,21 @@ async function generateInvoicePdf(details, customerName, email) {
                .fontSize(10)
                .text('INVOICE DETAILS', 300, 150)
                .font(fontReg)
-               .fillColor('#474848')
-               .text(`Proposal ID: ${configId}`, 300, 165)
-               .text(`Date: ${invoiceDate}`, 300, 178)
-               .text('Status: INVOICED', 300, 191);
+               .fillColor('#474848');
+
+            if (details.invoiceNumber) {
+                // NEW ISSUANCE ONLY: Unique audit invoice number and WAT issuance timestamp
+                const formattedIssuedAt = formatLagosDateTime(details.invoicedAt || new Date());
+                doc.text(`Invoice #: ${details.invoiceNumber}`, 300, 165)
+                   .text(`Proposal ID: ${configId}`, 300, 178)
+                   .text(`Issued: ${formattedIssuedAt}`, 300, 191)
+                   .text('Status: INVOICED', 300, 204);
+            } else {
+                // PAST / HISTORICAL INVOICES: Preserve exact existing layout for audit integrity
+                doc.text(`Proposal ID: ${configId}`, 300, 165)
+                   .text(`Date: ${invoiceDate}`, 300, 178)
+                   .text('Status: INVOICED', 300, 191);
+            }
 
             // Divider
             doc.strokeColor('#ddfdf7')
@@ -990,8 +1003,10 @@ async function generateReceiptPdf(details, customerName, email) {
             const fontBold = fontsAvailable ? 'DejaVuSansBold' : 'Helvetica-Bold';
 
             // 1. SwiphtGreen Logo (Letterhead)
-            const logoPath = path.resolve(__dirname, '../public/Swipht Green Logo.png');
-            if (fs.existsSync(logoPath)) {
+            const primaryLogoPath = path.resolve(__dirname, '../public/swiphtgreen-logo.png');
+            const fallbackLogoPath = path.resolve(__dirname, '../Logos/Swipht Green Logo.png');
+            const logoPath = fs.existsSync(primaryLogoPath) ? primaryLogoPath : (fs.existsSync(fallbackLogoPath) ? fallbackLogoPath : null);
+            if (logoPath) {
                 doc.image(logoPath, 50, 45, { width: 120 });
             } else {
                 doc.fillColor('#049f82')
@@ -1026,6 +1041,8 @@ async function generateReceiptPdf(details, customerName, email) {
             const paymentDate = receiptDetails.paymentDate || 'N/A';
             const amountPaid = receiptDetails.amountPaid || 0;
             const commencementDate = receiptDetails.commencementDate || 'N/A';
+            const receiptNumber = receiptDetails.receiptNumber || null;
+            const receiptIssuedAt = receiptDetails.receiptIssuedAt || null;
 
             doc.fillColor('#131313')
                .font(fontBold)
@@ -1041,28 +1058,47 @@ async function generateReceiptPdf(details, customerName, email) {
                .fontSize(10)
                .text('PAYMENT DETAILS', 300, 150)
                .font(fontReg)
-               .fillColor('#474848')
-               .text(`Proposal ID: ${configId}`, 300, 165)
-               .text(`Payment Date: ${paymentDate}`, 300, 178)
-               .text(`Amount Paid: ₦${Math.round(amountPaid).toLocaleString('en-NG')}`, 300, 191)
-               .text(`Project Commencement: ${commencementDate}`, 300, 204)
-               .text('Status: PAID', 300, 217);
+               .fillColor('#474848');
 
-            // Divider - moved down slightly to accommodate more lines in details
+            if (receiptNumber) {
+                // NEW ISSUANCE ONLY: Unique audit receipt number, full WAT timestamp, and DD-MM-YYYY dates
+                const formattedPaymentDate = formatLagosDateOnly(paymentDate);
+                const formattedCommencement = formatLagosDateOnly(commencementDate);
+                const formattedIssued = formatLagosDateTime(receiptIssuedAt);
+
+                doc.text(`Receipt #: ${receiptNumber}`, 300, 162)
+                   .text(`Proposal ID: ${configId}`, 300, 174)
+                   .text(`Issued: ${formattedIssued}`, 300, 186)
+                   .text(`Payment Date: ${formattedPaymentDate}`, 300, 198)
+                   .text(`Amount Paid: ₦${Math.round(amountPaid).toLocaleString('en-NG')}`, 300, 210)
+                   .text(`Project Commencement: ${formattedCommencement}`, 300, 222)
+                   .text('Status: PAID', 300, 234);
+            } else {
+                // PAST / HISTORICAL RECEIPTS: Preserve 100% exact existing audit layout
+                doc.text(`Proposal ID: ${configId}`, 300, 165)
+                   .text(`Payment Date: ${paymentDate}`, 300, 178)
+                   .text(`Amount Paid: ₦${Math.round(amountPaid).toLocaleString('en-NG')}`, 300, 191)
+                   .text(`Project Commencement: ${commencementDate}`, 300, 204)
+                   .text('Status: PAID', 300, 217);
+            }
+
+            // Divider - moved down slightly for new receipt issuance to accommodate extra lines
+            const dividerY = receiptNumber ? 248 : 235;
             doc.strokeColor('#ddfdf7')
                .lineWidth(1)
-               .moveTo(50, 235)
-               .lineTo(550, 235)
+               .moveTo(50, dividerY)
+               .lineTo(550, dividerY)
                .stroke();
 
             // 4. System Specifications Table Header
+            const tableHeaderY = receiptNumber ? 260 : 250;
             doc.fillColor('#131313')
                .font(fontBold)
                .fontSize(11)
-               .text('SYSTEM SPECIFICATIONS & HARDWARE', 50, 250);
+               .text('SYSTEM SPECIFICATIONS & HARDWARE', 50, tableHeaderY);
 
             // Simple table
-            let y = 275;
+            let y = receiptNumber ? 285 : 275;
             doc.fillColor('#049f82')
                .font(fontBold)
                .fontSize(9)
@@ -1601,6 +1637,26 @@ function formatLagosDateTime(isoString) {
     }
 }
 
+function formatLagosDateOnly(dateStrOrIso) {
+    if (!dateStrOrIso) return 'N/A';
+    try {
+        const trimmed = String(dateStrOrIso).trim();
+        if (/^\d{2}-\d{2}-\d{4}$/.test(trimmed)) return trimmed;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+            const [y, m, d] = trimmed.split('-');
+            return `${d}-${m}-${y}`;
+        }
+        const d = new Date(trimmed);
+        if (isNaN(d.getTime())) return trimmed;
+        const day = String(d.getDate()).padStart(2, '0');
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const year = d.getFullYear();
+        return `${day}-${month}-${year}`;
+    } catch (e) {
+        return String(dateStrOrIso);
+    }
+}
+
 async function sendProjectPendingCustomerEmail(email, customerName, configName) {
     const htmlContent = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddfdf7; border-radius: 8px; background-color: #fafbfb;">
@@ -1748,5 +1804,6 @@ module.exports = {
     sendProjectPendingCustomerEmail,
     sendProjectsFlippedAdminEmail,
     sendInstallationRSVPReminderEmail,
-    formatLagosDateTime
+    formatLagosDateTime,
+    formatLagosDateOnly
 };

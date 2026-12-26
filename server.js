@@ -1604,6 +1604,13 @@ app.post('/api/admin/update-config', requireAuth, async (req, res) => {
             updatedAt: new Date().toISOString()
         };
 
+        if (targetStatus === 'INVOICED' && !currentRecord.invoiceNumber) {
+            const year = new Date().getFullYear();
+            const cleanHash = configId.replace(/^cfg_/, '').substring(0, 6).toUpperCase();
+            updateData.invoiceNumber = `SG-INV-${year}-${cleanHash}`;
+            updateData.invoicedAt = new Date().toISOString();
+        }
+
         const wasDeal = Boolean(currentRecord.isDeal || currentRecord.pricing?.isDeal);
         let parsedCustomItems;
         if (customItems !== undefined) {
@@ -2078,6 +2085,11 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
             }
         }
 
+        const year = new Date().getFullYear();
+        const cleanHash = configId.replace(/^cfg_/, '').substring(0, 6).toUpperCase();
+        const receiptNumber = `SG-REC-${year}-${cleanHash}`;
+        const receiptIssuedAt = new Date().toISOString();
+
         const updateData = {
             status: 'RECEIPT_ISSUED',
             receiptDetails: {
@@ -2086,6 +2098,8 @@ app.post('/api/admin/configs/issue-receipt', requireAuth, async (req, res) => {
                 commencementDate,
                 commencementTime: commencementTime || '09:00',
                 plannedStartAt,
+                receiptNumber,
+                receiptIssuedAt,
                 notes: receiptNotes || ''
             },
             updatedAt: new Date().toISOString()
@@ -2332,8 +2346,12 @@ app.post('/api/admin/configs/create-custom', requireAuth, async (req, res) => {
 
         // 2. Save Custom Configuration under user_configs with status = 'INVOICED'
         const configId = `cfg_${crypto.randomBytes(8).toString('hex')}`;
+        const year = new Date().getFullYear();
+        const cleanHash = configId.replace(/^cfg_/, '').substring(0, 6).toUpperCase();
         const newConfig = {
             configId,
+            invoiceNumber: `SG-INV-${year}-${cleanHash}`,
+            invoicedAt: new Date().toISOString(),
             customerEmail,
             customerName: customerName || '',
             customerPhone: customerPhone || '',

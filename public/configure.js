@@ -4423,25 +4423,26 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalLabel = document.getElementById('edit-total-price-label');
         if (!section || !breakdown || !finalTotalRow || !totalLabel) return;
 
-        section.style.display = invoiceEditorWasDeal ? 'block' : 'none';
-        breakdown.style.display = invoiceEditorDeal ? 'grid' : 'none';
-        finalTotalRow.style.display = invoiceEditorDeal ? 'block' : 'none';
-        totalLabel.textContent = invoiceEditorDeal ? 'Deal Total (before additional items) (₦)' : 'Total Price (₦)';
-
-        if (!invoiceEditorDeal) return;
-
-        const hardware = Number(document.getElementById('edit-hw-price').value);
-        const service = Number(document.getElementById('edit-service-price').value);
-        const dealTotal = Number(document.getElementById('edit-total-price').value);
+        const hardware = Number(document.getElementById('edit-hw-price').value) || 0;
+        const service = Number(document.getElementById('edit-service-price').value) || 0;
+        const targetTotal = Number(document.getElementById('edit-total-price').value) || 0;
         const normalTotal = hardware + service;
         const itemsTotal = Array.from(document.querySelectorAll('#edit-custom-items-container .invoice-item-cost'))
             .reduce((sum, input) => sum + (parseFloat(input.value) || 0), 0);
-        const discount = Math.max(0, normalTotal - dealTotal);
+
+        const discount = Math.max(0, normalTotal - targetTotal);
+        const discountPct = normalTotal > 0 ? ((discount / normalTotal) * 100).toFixed(1) : '0';
 
         document.getElementById('edit-standard-total').value = Number.isFinite(normalTotal) ? Math.round(normalTotal) : '';
-        document.getElementById('edit-deal-discount').value = Number.isFinite(discount) ? Math.round(discount) : '';
+        document.getElementById('edit-deal-discount').value = Number.isFinite(discount) && discount > 0 ? `${Math.round(discount).toLocaleString('en-NG')} (${discountPct}%)` : '0';
         document.getElementById('edit-final-invoice-total').value =
-            Number.isFinite(dealTotal + itemsTotal) ? Math.round(dealTotal + itemsTotal) : '';
+            Number.isFinite(targetTotal + itemsTotal) ? Math.round(targetTotal + itemsTotal) : '';
+
+        // Display universally across all flows
+        section.style.display = 'block';
+        breakdown.style.display = 'grid';
+        finalTotalRow.style.display = 'block';
+        totalLabel.textContent = invoiceEditorDeal ? 'Deal Total (before additional items) (₦)' : 'Target Subtotal (before custom items) (₦)';
     };
 
     const addInvoiceEditorCustomItem = (item = {}) => {
@@ -4603,16 +4604,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const customItemsTotal = customItems.reduce((sum, item) => sum + item.cost, 0);
-        const dealBaseTotal = parseFloat(document.getElementById('edit-total-price').value);
-        const hardwareTotalNgn = parseFloat(document.getElementById('edit-hw-price').value);
-        const serviceChargeNgn = parseFloat(document.getElementById('edit-service-price').value);
+        const dealBaseTotal = parseFloat(document.getElementById('edit-total-price').value) || 0;
+        const hardwareTotalNgn = parseFloat(document.getElementById('edit-hw-price').value) || 0;
+        const serviceChargeNgn = parseFloat(document.getElementById('edit-service-price').value) || 0;
         const standardTotal = hardwareTotalNgn + serviceChargeNgn;
+        const discountNgn = Math.max(0, standardTotal - dealBaseTotal);
+
         const pricing = {
             hardwareTotalNgn,
             serviceChargeNgn,
-            totalCapExNgn: invoiceEditorDeal ? dealBaseTotal + customItemsTotal : dealBaseTotal,
+            totalCapExNgn: dealBaseTotal + customItemsTotal,
             usdRate: pricingData.usdRate || 1500
         };
+        if (discountNgn > 0) {
+            pricing.originalCapExNgn = standardTotal + customItemsTotal;
+            pricing.discountNgn = discountNgn;
+        }
+
         const dealFields = invoiceEditorWasDeal ? {
             isDeal: Boolean(invoiceEditorDeal),
             dealId: invoiceEditorDeal ? invoiceEditorDeal.dealId : null,
@@ -4626,7 +4634,7 @@ document.addEventListener('DOMContentLoaded', () => {
             termsNotice: invoiceEditorDeal ? invoiceEditorDeal.termsNotice : null,
             originalPriceNgn: invoiceEditorDeal ? standardTotal : null,
             customItems
-        } : {};
+        } : { customItems };
         if (invoiceEditorDeal) {
             pricing.isDeal = true;
             pricing.dealName = invoiceEditorDeal.dealName;
